@@ -6,7 +6,7 @@
 
 **Seu dinheiro, seus planos e seu próximo passo em um só lugar!**
 
-O **eskgo.** é uma aplicação web **Desktop e Mobile** de organização financeira pessoal onde você registra e acompanha seu próprio saldo, cartões, gastos, tetos do mês e objetivos de longo prazo, e se quiser, deixa a Inteligência Artificial ler suas faturas e explicar seus dados de forma simples e personalizada.
+O **eskgo.** é uma aplicação **Desktop e Mobile** de organização financeira pessoal onde você registra e acompanha seu próprio saldo, cartões, gastos, tetos do mês e objetivos de longo prazo, e se quiser, deixa a Inteligência Artificial ler suas faturas e explicar seus dados de forma simples e personalizada.
 
 **Controle seus gastos em segundos sem planilhas complicadas!**
 
