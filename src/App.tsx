@@ -125,525 +125,603 @@ function Introduction({ finish }: { finish: () => void }) {
     return () => clearTimeout(timer);
   }, []);
   useEffect(() => { if (step >= 0) heading.current?.focus(); }, [step]);
-if (step < 0) return ;
-const slide = introSlides[step];
-return 
-<button onClick={finish} className={${control} absolute right-5 top-4 z-20 px-3 text-sm font-semibold text-[#62596F] focus-visible:ring-[#5B21B6] lg:right-10 lg:top-8 lg:text-white lg:focus-visible:ring-white}>PULAR
-
-
-
-
-
-
-{slide.title}
-{slide.description}
-<button onClick={() => step === 2 ? finish() : setStep(s => s + 1)} aria-label={step === 2 ? 'Concluir apresentação e ir ao login' : Próximo slide, ${step + 2} de 3} className={${control} mt-12 grid h-16 w-16 shrink-0 place-items-center p-1 focus-visible:ring-white} style={{ background: conic-gradient(#A3E635 ${(step + 1) / 3 * 100}%, #A78BCE 0) }}>
-
-
-Slide {step + 1} de 3
-
-;
+  if (step < 0) return <main role="status" aria-label="Bem-vindo ao Eskgo" className="grid min-h-dvh place-items-center bg-[#F4F3F8] p-8"><Logo className="h-auto w-64 max-w-full" /></main>;
+  const slide = introSlides[step];
+  return <main className="grid min-h-screen min-h-dvh place-items-center overflow-x-hidden bg-[#F4F3F8] font-sans md:p-6 lg:p-0">
+    <section aria-roledescription="carrossel" aria-label="Conheça o Eskgo" className="relative isolate flex min-h-[min(874px,100dvh)] w-full max-w-[420px] flex-col overflow-hidden bg-[#F4F3F8] md:min-h-[min(874px,calc(100dvh-48px))] md:rounded-[28px] lg:min-h-screen lg:min-h-dvh lg:max-w-none lg:flex-row lg:rounded-none">
+      <button onClick={finish} className={`${control} absolute right-5 top-4 z-20 px-3 text-sm font-semibold text-[#62596F] focus-visible:ring-[#5B21B6] lg:right-10 lg:top-8 lg:text-white lg:focus-visible:ring-white`}>PULAR</button>
+      <div className="relative flex h-[52dvh] min-h-[330px] max-h-[455px] shrink-0 items-end justify-center lg:h-auto lg:min-h-screen lg:w-1/2 lg:max-h-none lg:items-center lg:bg-white lg:p-10">
+        <Mascot key={slide.image} src={slide.image} alt={slide.alt} className="h-full max-h-[425px] w-full object-contain pt-12 lg:h-[min(78dvh,900px)] lg:max-h-none lg:max-w-[800px] lg:pt-0" />
+      </div>
+      <div className="relative flex min-h-[420px] flex-1 flex-col items-center justify-end px-6 pb-7 pt-[132px] text-center text-white lg:w-1/2 lg:justify-center lg:bg-[#5B21B6] lg:px-12 lg:py-28">
+        <svg viewBox="0 0 100 1000" preserveAspectRatio="none" className="pointer-events-none absolute -left-[79px] top-0 hidden h-full w-20 lg:block" aria-hidden="true"><path d="M100 0C5 150 5 275 50 425S105 755 0 1000H100Z" fill="#5B21B6" /></svg>
+        <svg viewBox="0 0 402 430" preserveAspectRatio="none" className="pointer-events-none absolute inset-0 -z-10 h-full w-full lg:hidden" aria-hidden="true"><path d={slide.wave} fill="#5B21B6" /></svg>
+        <h1 ref={heading} tabIndex={-1} className="mb-10 text-[27px] font-bold leading-tight tracking-tight outline-none lg:max-w-xl lg:text-5xl min-[2000px]:text-6xl">{slide.title}</h1>
+        <p className="max-w-[340px] text-xl font-medium leading-6 text-[#E9D5FF] lg:max-w-lg lg:text-2xl lg:leading-relaxed">{slide.description}</p>
+        <button onClick={() => step === 2 ? finish() : setStep(s => s + 1)} aria-label={step === 2 ? 'Concluir apresentação e ir ao login' : `Próximo slide, ${step + 2} de 3`} className={`${control} mt-12 grid h-16 w-16 shrink-0 place-items-center p-1 focus-visible:ring-white`} style={{ background: `conic-gradient(#A3E635 ${(step + 1) / 3 * 100}%, #A78BCE 0)` }}>
+          <span className="grid h-full w-full place-items-center rounded-full bg-white text-[#5B21B6]"><Icon name="back" strokeWidth={2.5} className="!h-6 !w-6 rotate-180" /></span>
+        </button>
+        <span className="sr-only">Slide {step + 1} de 3</span>
+      </div>
+    </section>
+  </main>;
 }
+
 function Access() {
-const [signup, setSignup] = useState(false);
-const [name, setName] = useState('');
-const [email, setEmail] = useState('');
-const [password, setPassword] = useState('');
-const [loading, setLoading] = useState(false);
-const [errorMsg, setErrorMsg] = useState('');
-const accessInput = 'w-full min-h-12 rounded-2xl border border-[#E5E3F0] bg-[#FAF9FC] px-4 text-base text-[#1A1425] placeholder:text-[#6F657D] outline-none focus:ring-2 focus:ring-[#5B21B6]';
-async function handleAuth(e: FormEvent) {
-e.preventDefault();
-setErrorMsg('');
-if (!email.trim() || !password.trim()) {
-setErrorMsg('Preencha seu e-mail e senha.');
-return;
-}
-if (signup && !name.trim()) {
-setErrorMsg('Informe como podemos te chamar.');
-return;
-}
-setLoading(true);
-try {
-if (signup) {
-const { error } = await supabase.auth.signUp({
-email: email.trim(),
-password: password.trim(),
-options: { data: { full_name: name.trim() } },
-});
-if (error) throw error;
-} else {
-const { error } = await supabase.auth.signInWithPassword({
-email: email.trim(),
-password: password.trim(),
-});
-if (error) throw error;
-}
-} catch (err: any) {
-setErrorMsg(err?.message === 'Invalid login credentials' ? 'E-mail ou senha incorretos.' : err?.message || 'Erro ao autenticar.');
-} finally {
-setLoading(false);
-}
-}
-return 
-MENOS RUÍDO. MAIS CLAREZA.
-Seu dinheiro.
-Seus planos.
-Seu próximo passo.Seu assistente financeiro para grandes conquistas. Tudo começa com você no controle.
-{['Entrar', 'Criar conta'].map((label, i) => <button key={label} role="tab" aria-selected={signup === Boolean(i)} onClick={() => { setSignup(Boolean(i)); setErrorMsg(''); }} className={${control} flex-1 px-4 text-sm focus-visible:ring-[#5B21B6] ${signup === Boolean(i) ? 'bg-[#5B21B6] text-white' : 'text-[#62596F]'}}>{label})}
-BEM-VINDO AO ESKGO
-{signup ? 'Um novo começo.' : 'Bom ter você de volta.'}{signup ? 'Crie espaço para suas próximas conquistas.' : 'Seu dinheiro e seus planos, no mesmo lugar.'}
-{errorMsg && {errorMsg}}
+  const [signup, setSignup] = useState(false);
+  const [name, setName] = useState('');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [errorMsg, setErrorMsg] = useState('');
 
-{signup && Seu nome<input className={accessInput} value={name} onChange={e => setName(e.target.value)} placeholder="Como podemos te chamar?" autoComplete="name" />}
-E-mail<input className={accessInput} type="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="voce@email.com" autoComplete="email" />
-Senha<input className={accessInput} type="password" value={password} onChange={e => setPassword(e.target.value)} placeholder="Mínimo 6 caracteres" minLength={6} autoComplete={signup ? 'new-password' : 'current-password'} />
-<button disabled={loading} className={${control} mt-2 flex items-center justify-center gap-3 bg-[#5B21B6] px-5 py-4 font-medium text-white hover:bg-[#4C1D95] focus-visible:ring-[#5B21B6] disabled:opacity-60} type="submit">{loading ? 'Aguarde...' : signup ? 'Criar conta e entrar' : 'Entrar'}
+  const accessInput = 'w-full min-h-12 rounded-2xl border border-[#E5E3F0] bg-[#FAF9FC] px-4 text-base text-[#1A1425] placeholder:text-[#6F657D] outline-none focus:ring-2 focus:ring-[#5B21B6]';
 
-;
+  async function handleAuth(e: FormEvent) {
+    e.preventDefault();
+    setErrorMsg('');
+    if (!email.trim() || !password.trim()) {
+      setErrorMsg('Preencha seu e-mail e senha.');
+      return;
+    }
+    if (signup && !name.trim()) {
+      setErrorMsg('Informe como podemos te chamar.');
+      return;
+    }
+    setLoading(true);
+    try {
+      if (signup) {
+        const { error } = await supabase.auth.signUp({
+          email: email.trim(),
+          password: password.trim(),
+          options: { data: { full_name: name.trim() } },
+        });
+        if (error) throw error;
+      } else {
+        const { error } = await supabase.auth.signInWithPassword({
+          email: email.trim(),
+          password: password.trim(),
+        });
+        if (error) throw error;
+      }
+    } catch (err: any) {
+      setErrorMsg(err?.message === 'Invalid login credentials' ? 'E-mail ou senha incorretos.' : err?.message || 'Erro ao autenticar.');
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  return <main className="min-h-dvh overflow-x-hidden bg-[#F4F3F8] font-sans text-[#1A1425]">
+    <header className="mx-auto flex max-w-[1440px] items-center px-6 py-6 md:px-12 md:py-8"><Logo className="h-10 w-32" /></header>
+    <div className="mx-auto grid max-w-[1280px] items-center gap-4 px-6 pb-10 md:px-12 md:py-12 lg:grid-cols-2 lg:gap-24">
+      <section className="hidden lg:block"><p className="mb-5 font-mono text-xs tracking-[.2em] text-[#5B21B6]">MENOS RUÍDO. MAIS CLAREZA.</p><h1 className="max-w-lg text-5xl font-medium leading-[1.08] tracking-[-.05em]">Seu dinheiro.<br />Seus planos.<br /><span className="text-[#5B21B6]">Seu próximo passo.</span></h1><p className="mt-5 max-w-sm text-base leading-relaxed text-[#62596F]">Seu assistente financeiro para grandes conquistas. Tudo começa com você no controle.</p><div className="relative mx-auto mt-3 max-w-[390px]"><div className="absolute bottom-[6%] left-[23%] h-5 w-[55%] rounded-[100%] bg-[#302044]/20 blur-xl" /><Mascot src="/assets/mascot-wave.png" alt="Mascote gato Eskgo acenando para você" className="relative w-full object-contain" /></div></section>
+      <div className="min-w-0">
+      <Mascot src="/assets/mascot-wave.png" alt="Mascote gato Eskgo acenando para você" className="relative z-10 mx-auto -mb-3 h-36 w-36 object-contain lg:hidden" />
+      <section className="mx-auto w-full max-w-[500px] overflow-hidden rounded-[32px] border border-[#E5E3F0] bg-white p-6 md:p-10">
+        <div className="mb-8 flex rounded-full bg-[#F4F3F8] p-1" role="tablist" aria-label="Acesso">{['Entrar', 'Criar conta'].map((label, i) => <button key={label} role="tab" aria-selected={signup === Boolean(i)} onClick={() => { setSignup(Boolean(i)); setErrorMsg(''); }} className={`${control} flex-1 px-4 text-sm focus-visible:ring-[#5B21B6] ${signup === Boolean(i) ? 'bg-[#5B21B6] text-white' : 'text-[#62596F]'}`}>{label}</button>)}</div>
+        <p className="mb-3 font-mono text-xs tracking-widest text-[#5B21B6]">BEM-VINDO AO ESKGO</p><h2 className="mb-3 text-3xl tracking-tight">{signup ? 'Um novo começo.' : 'Bom ter você de volta.'}</h2><p className="mb-8 text-sm leading-relaxed text-[#62596F]">{signup ? 'Crie espaço para suas próximas conquistas.' : 'Seu dinheiro e seus planos, no mesmo lugar.'}</p>
+        {errorMsg && <p role="alert" className="mb-5 rounded-2xl bg-red-50 p-3.5 text-sm text-red-700">{errorMsg}</p>}
+        <form onSubmit={handleAuth} className="grid gap-5">
+          {signup && <label className="grid gap-2 text-sm text-[#51475F]">Seu nome<input className={accessInput} value={name} onChange={e => setName(e.target.value)} placeholder="Como podemos te chamar?" autoComplete="name" /></label>}
+          <label className="grid gap-2 text-sm text-[#51475F]">E-mail<input className={accessInput} type="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="voce@email.com" autoComplete="email" /></label>
+          <label className="grid gap-2 text-sm text-[#51475F]">Senha<input className={accessInput} type="password" value={password} onChange={e => setPassword(e.target.value)} placeholder="Mínimo 6 caracteres" minLength={6} autoComplete={signup ? 'new-password' : 'current-password'} /></label>
+          <button disabled={loading} className={`${control} mt-2 flex items-center justify-center gap-3 bg-[#5B21B6] px-5 py-4 font-medium text-white hover:bg-[#4C1D95] focus-visible:ring-[#5B21B6] disabled:opacity-60`} type="submit">{loading ? 'Aguarde...' : signup ? 'Criar conta e entrar' : 'Entrar'}<Icon name="arrow" /></button>
+        </form>
+      </section>
+      </div>
+    </div>
+  </main>;
 }
+
 const demoPurchases = [
-{ name: 'Mercado da semana', amount: 186.9, category: 'Alimentação' },
-{ name: 'Spotify', amount: 21.9, category: 'Assinaturas' },
-{ name: 'Uber · volta para casa', amount: 35.2, category: 'Transporte' },
-{ name: 'Restaurante', amount: 76, category: 'Alimentação' },
+  { name: 'Mercado da semana', amount: 186.9, category: 'Alimentação' },
+  { name: 'Spotify', amount: 21.9, category: 'Assinaturas' },
+  { name: 'Uber · volta para casa', amount: 35.2, category: 'Transporte' },
+  { name: 'Restaurante', amount: 76, category: 'Alimentação' },
 ];
-function Invoice({ cards, confirm }: { cards: Card[]; confirm: (items: Omit<Expense, 'id'>[]) => Promise }) {
-const [stage, setStage] = useState<'choose' | 'reading' | 'review' | 'done'>('choose');
-const [filename, setFilename] = useState('');
-const [error, setError] = useState('');
-const [selected, setSelected] = useState(demoPurchases.map((, i) => i));
-const [cardName, setCardName] = useState(cards[0]?.name || 'Pix / dinheiro');
-const [progress, setProgress] = useState(0);
-useEffect(() => {
-if (stage !== 'reading') return;
-const timer = setInterval(() => setProgress(n => Math.min(n + 20, 100)), 250);
-const finish = setTimeout(() => setStage('review'), 1500);
-return () => { clearInterval(timer); clearTimeout(finish); };
-}, [stage]);
-function start(file?: File) {
-if (file && (!['application/pdf', 'image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size > 10 * 1024 * 1024)) { setError('Escolha PDF, JPG, PNG ou WebP de até 10 MB.'); return; }
-setError(''); setFilename(file?.name || 'fatura-demonstracao.pdf'); setSelected(demoPurchases.map((, i) => i)); setProgress(0); setStage('reading');
+
+function Invoice({ cards, confirm }: { cards: Card[]; confirm: (items: Omit<Expense, 'id'>[]) => Promise<void> }) {
+  const [stage, setStage] = useState<'choose' | 'reading' | 'review' | 'done'>('choose');
+  const [filename, setFilename] = useState('');
+  const [error, setError] = useState('');
+  const [selected, setSelected] = useState(demoPurchases.map((_, i) => i));
+  const [cardName, setCardName] = useState(cards[0]?.name || 'Pix / dinheiro');
+  const [progress, setProgress] = useState(0);
+  useEffect(() => {
+    if (stage !== 'reading') return;
+    const timer = setInterval(() => setProgress(n => Math.min(n + 20, 100)), 250);
+    const finish = setTimeout(() => setStage('review'), 1500);
+    return () => { clearInterval(timer); clearTimeout(finish); };
+  }, [stage]);
+  function start(file?: File) {
+    if (file && (!['application/pdf', 'image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size > 10 * 1024 * 1024)) { setError('Escolha PDF, JPG, PNG ou WebP de até 10 MB.'); return; }
+    setError(''); setFilename(file?.name || 'fatura-demonstracao.pdf'); setSelected(demoPurchases.map((_, i) => i)); setProgress(0); setStage('reading');
+  }
+  const total = selected.reduce((sum, i) => sum + demoPurchases[i].amount, 0);
+  return <div className="mx-auto grid max-w-[1100px] gap-6 lg:grid-cols-[1fr_1.1fr]">
+    <aside className="overflow-hidden rounded-[30px] border border-[#E5E3F0] bg-white p-7 text-[#181424] md:p-9"><span className="mb-12 inline-flex rounded-full border border-[#E5E3F0] px-3 py-1 font-mono text-xs text-[#5B21B6]">ESKGO PLUS</span><Icon name="file" className="!h-10 !w-10 text-[#5B21B6]" /><h2 className="mb-4 mt-6 text-4xl tracking-tighter">Da fatura<br />à clareza.</h2><p className="max-w-sm text-base leading-relaxed text-[#645E78]">Suas compras organizadas em um só lugar. Você revisa e decide o que entra.</p><div className="mt-10 space-y-4 border-t border-[#E5E3F0] pt-6">{['Escolha PDF ou foto', 'Revise as compras', 'Confirme os lançamentos'].map((s, i) => <p key={s} className="flex items-center gap-3 text-sm"><span className="grid h-7 w-7 place-items-center rounded-full bg-[#A3E635] text-xs">0{i + 1}</span>{s}</p>)}</div></aside>
+    <section className="min-w-0 overflow-hidden rounded-[30px] border border-[#E5E3F0] bg-white p-6 md:p-8">
+      <p className="mb-6 rounded-2xl bg-[#F4F3F8] p-4 text-sm leading-relaxed text-[#5B21B6]">Demonstração de leitura inteligente. Os itens selecionados serão salvos de verdade na sua conta.</p>
+      {stage === 'choose' && <><h2 className="mb-2 text-2xl tracking-tight">Vamos organizar sua fatura?</h2><p className="mb-6 text-sm text-[#645E78]">Selecione um arquivo para testar o fluxo.</p><label className="flex min-h-48 cursor-pointer flex-col items-center justify-center gap-4 rounded-[24px] border border-dashed border-[#D8CCFA]/50 bg-[#D8CCFA]/5 p-6 text-center focus-within:ring-2 focus-within:ring-[#D8CCFA]"><Icon name="file" className="!h-8 !w-8 text-[#5B21B6]" /><span className="text-base">Escolher PDF ou foto</span><span className="text-sm text-[#645E78]">PDF, JPG, PNG ou WebP · até 10 MB</span><input aria-label="Selecionar fatura" className="w-full max-w-64 text-sm file:mr-3 file:rounded-full file:border-0 file:bg-[#D8CCFA] file:p-3 file:text-[#181424]" type="file" accept=".pdf,.jpg,.jpeg,.png,.webp" onChange={e => { if (e.target.files?.[0]) start(e.target.files[0]); }} /></label><button onClick={() => start()} className={`${control} mt-6 w-full bg-[#5B21B6] text-white px-5 py-3`}>Experimentar com fatura de exemplo</button></>}
+      {error && <p role="alert" className="mt-4 text-sm text-[#9F2341]">{error}</p>}
+      {stage === 'reading' && <div role="status" className="py-12 text-center"><span className="mx-auto mb-6 grid h-20 w-20 place-items-center rounded-full bg-[#D8CCFA]/10 text-[#5B21B6]"><Icon name="file" className="!h-8 !w-8 motion-safe:animate-pulse" /></span><h2 className="text-2xl">Lendo sua fatura</h2><p className="mt-3 break-all text-sm text-[#645E78]">{filename}</p><p className="mt-2 text-sm text-[#645E78]">Extraindo compras da fatura…</p><progress aria-label="Progresso da simulação" max="100" value={progress} className="mt-8 h-2 w-full accent-[#D8CCFA]" /><button onClick={() => setStage('choose')} className={`${control} mt-5 px-5 text-sm text-[#645E78]`}>Cancelar</button></div>}
+      {stage === 'review' && <><div className="mb-6 flex items-center justify-between"><h2 className="text-2xl">Encontramos <span className="text-[#5B21B6]">{demoPurchases.length} compras</span></h2></div><p className="mb-5 text-sm text-[#645E78]">Selecione o que deseja salvar no banco de dados.</p><Field label="Adicionar ao cartão"><select className={input} value={cardName} onChange={e => setCardName(e.target.value)}>{['Pix / dinheiro', ...cards.map(c => c.name)].map(c => <option key={c}>{c}</option>)}</select></Field><div className="my-5">{demoPurchases.map((p, i) => <label key={p.name} className="flex min-h-20 cursor-pointer items-center gap-3 border-b border-[#E5E3F0] py-3"><input type="checkbox" className="h-5 w-5 accent-[#D8CCFA]" checked={selected.includes(i)} onChange={() => setSelected(s => s.includes(i) ? s.filter(n => n !== i) : [...s, i])} /><span className="min-w-0 flex-1 text-sm">{p.name}<span className="mt-1 block text-xs text-[#645E78]">{p.category}</span></span><span className="text-sm">{money(p.amount)}</span></label>)}</div><div className="mb-6 flex items-center justify-between"><span className="text-sm text-[#645E78]">{selected.length} selecionadas</span><span className="text-2xl tracking-tight">{money(total)}</span></div><button disabled={!selected.length} onClick={async () => { await confirm(selected.map(i => ({ ...demoPurchases[i], date: today(), card: cardName }))); setStage('done'); }} className={`${control} w-full bg-[#5B21B6] text-white px-5 py-3 disabled:cursor-not-allowed disabled:bg-stone-400`}>Confirmar e salvar compras</button><button onClick={() => setStage('choose')} className={`${control} mt-3 w-full text-sm text-[#645E78]`}>Escolher outra fatura</button></>}
+      {stage === 'done' && <div role="status" className="py-12 text-center"><span className="mx-auto mb-6 grid h-16 w-16 place-items-center rounded-full bg-[#5B21B6] text-white"><Icon name="check" /></span><h2 className="text-2xl">Tudo no seu lugar.</h2><p className="my-5 text-sm leading-relaxed text-[#645E78]">{selected.length} compras salvas na sua conta no Supabase.</p><button onClick={() => setStage('choose')} className={`${control} mt-4 w-full bg-[#D8CCFA] px-5 py-3 text-[#181424]`}>Testar outra fatura</button></div>}
+    </section>
+  </div>;
 }
-const total = selected.reduce((sum, i) => sum + demoPurchases[i].amount, 0);
-return 
-ESKGO PLUSDa fatura
-à clareza.Suas compras organizadas em um só lugar. Você revisa e decide o que entra.{['Escolha PDF ou foto', 'Revise as compras', 'Confirme os lançamentos'].map((s, i) => 0{i + 1}{s})}
-Demonstração de leitura inteligente. Os itens selecionados serão salvos de verdade na sua conta.
-{stage === 'choose' && <>Vamos organizar sua fatura?Selecione um arquivo para testar o fluxo.Escolher PDF ou fotoPDF, JPG, PNG ou WebP · até 10 MB<input aria-label="Selecionar fatura" className="w-full max-w-64 text-sm file:mr-3 file:rounded-full file:border-0 file:bg-[#D8CCFA] file:p-3 file:text-[#181424]" type="file" accept=".pdf,.jpg,.jpeg,.png,.webp" onChange={e => { if (e.target.files?.[0]) start(e.target.files[0]); }} /><button onClick={() => start()} className={${control} mt-6 w-full bg-[#5B21B6] text-white px-5 py-3}>Experimentar com fatura de exemplo</>}
-{error && {error}}
-{stage === 'reading' && Lendo sua fatura{filename}Extraindo compras da fatura…<button onClick={() => setStage('choose')} className={${control} mt-5 px-5 text-sm text-[#645E78]}>Cancelar}
-{stage === 'review' && <>Encontramos {demoPurchases.length} comprasSelecione o que deseja salvar no banco de dados.<select className={input} value={cardName} onChange={e => setCardName(e.target.value)}>{['Pix / dinheiro', ...cards.map(c => c.name)].map(c => {c})}{demoPurchases.map((p, i) => <input type="checkbox" className="h-5 w-5 accent-[#D8CCFA]" checked={selected.includes(i)} onChange={() => setSelected(s => s.includes(i) ? s.filter(n => n !== i) : [...s, i])} />{p.name}{p.category}{money(p.amount)})}{selected.length} selecionadas{money(total)}<button disabled={!selected.length} onClick={async () => { await confirm(selected.map(i => ({ ...demoPurchases[i], date: today(), card: cardName }))); setStage('done'); }} className={${control} w-full bg-[#5B21B6] text-white px-5 py-3 disabled:cursor-not-allowed disabled:bg-stone-400}>Confirmar e salvar compras<button onClick={() => setStage('choose')} className={${control} mt-3 w-full text-sm text-[#645E78]}>Escolher outra fatura</>}
-{stage === 'done' && Tudo no seu lugar.{selected.length} compras salvas na sua conta no Supabase.<button onClick={() => setStage('choose')} className={${control} mt-4 w-full bg-[#D8CCFA] px-5 py-3 text-[#181424]}>Testar outra fatura}
-;
-}
+
 function ChatAvatar({ name }: { name?: string }) {
-return <span className={relative grid h-11 w-11 shrink-0 place-items-center overflow-hidden rounded-full border text-sm ${name ? 'border-[#5B21B6] bg-[#5B21B6] text-white' : 'border-[#DDD6FE] bg-[#EDE9FE]'}} aria-label={name ? Avatar de ${name} : 'Avatar do Assistente Eskgo'}>
-{name ? name.slice(0, 1).toUpperCase() : }
-;
+  return <span className={`relative grid h-11 w-11 shrink-0 place-items-center overflow-hidden rounded-full border text-sm ${name ? 'border-[#5B21B6] bg-[#5B21B6] text-white' : 'border-[#DDD6FE] bg-[#EDE9FE]'}`} aria-label={name ? `Avatar de ${name}` : 'Avatar do Assistente Eskgo'}>
+    {name ? name.slice(0, 1).toUpperCase() : <Mascot src="/assets/mascot-face.png" alt="Rosto do gato Eskgo" className="h-full w-full scale-100 object-cover object-[50%_10%]" />}
+  </span>;
 }
+
 function Assistant({ data }: { data: Data }) {
-const [messages, setMessages] = useState<{ role: 'user' | 'assistant'; text: string; time: string }[]>([]);
-const [draft, setDraft] = useState('');
-const [pending, setPending] = useState('');
-const end = useRef(null);
-useEffect(() => { end.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }, [messages, pending]);
-useEffect(() => {
-if (!pending) return;
-const timer = setTimeout(() => {
-const total = data.expenses.reduce((s, e) => s + e.amount, 0);
-const food = data.expenses.filter(e => e.category === 'Alimentação').reduce((s, e) => s + e.amount, 0);
-const subscriptions = data.expenses.filter(e => e.category === 'Assinaturas').reduce((s, e) => s + e.amount, 0);
-const goal = data.goals[0];
-const text = /viagem|meta|guardar/i.test(pending) && goal
-? Você já guardou ${money(goal.saved)} para ${goal.name}. Faltam ${money(Math.max(goal.target - goal.saved, 0))}. Separando ${money(food * .2 || 150)} por mês, você acelera essa conquista.
-: /assinatura/i.test(pending) ? Suas assinaturas registradas somam ${money(subscriptions)} no período. Revendo metade desse valor, você liberaria ${money(subscriptions / 2)} por mês.
-: /delivery|alimenta/i.test(pending) ? Você registrou ${money(food)} em Alimentação. Reduzir 20% dessa categoria representaria ${money(food * .2)} extras para seus planos.
-: Seus gastos registrados somam ${money(total)}. O teto é ${money(data.budget)}: ${total <= data.budget ? restam ${money(data.budget - total)}:você ultrapassou em ${money(total - data.budget)}}.;
-setMessages(m => [...m, { role: 'assistant', text, time: new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) }]); setPending('');
-}, 900);
-return () => clearTimeout(timer);
-}, [pending, data]);
-function send(text: string) { if (!text.trim() || pending) return; setMessages(m => [...m, { role: 'user', text: text.trim(), time: new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) }]); setPending(text.trim()); setDraft(''); }
-return 
-ASSISTENTE ESKGOAnálise inteligente com base nos seus registros reais.
-
-{!messages.length && Seu próximo passo começa com uma boa pergunta.Pergunte sobre o mês, alimentação, assinaturas ou suas metas cadastradas.}
-{messages.map((m, i) => <div key={i} className={flex items-start gap-2.5 ${m.role === 'user' ? 'flex-row-reverse' : ''}}>
-<ChatAvatar name={m.role === 'user' ? data.name : undefined} />
-<div className={min-w-0 max-w-[calc(100%-50px)] overflow-hidden rounded-[22px] p-4 text-sm leading-relaxed [overflow-wrap:anywhere] md:p-5 ${m.role === 'user' ? 'bg-[#5B21B6] text-white' : 'border border-[#E5E3F0] bg-[#F4F3F8] text-[#181424]'}}>{m.text}{m.role === 'user' ? 'Você' : 'Assistente ESKGO'} · {m.time}
-)}
-{pending && Organizando seus números…}
-
-{['Como está meu mês?', 'Quanto gastei com alimentação?', 'Como guardar mais para a viagem?'].map(q => <button key={q} disabled={Boolean(pending)} onClick={() => send(q)} className={${control} border border-[#E5E3F0] px-4 py-2 text-sm text-[#645E78] disabled:cursor-wait}>{q})}
-<form onSubmit={e => { e.preventDefault(); send(draft); }} className="flex gap-2"><input aria-label="Pergunte sobre seu dinheiro" className={${input} min-w-0 flex-1} value={draft} onChange={e => setDraft(e.target.value)} placeholder="Pergunte sobre seu dinheiro" maxLength={500} /><button aria-label="Enviar pergunta" disabled={Boolean(pending) || !draft.trim()} className={${control} grid w-12 shrink-0 place-items-center bg-[#5B21B6] text-white disabled:bg-stone-400}>
-;
+  const [messages, setMessages] = useState<{ role: 'user' | 'assistant'; text: string; time: string }[]>([]);
+  const [draft, setDraft] = useState('');
+  const [pending, setPending] = useState('');
+  const end = useRef<HTMLDivElement>(null);
+  useEffect(() => { end.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }, [messages, pending]);
+  useEffect(() => {
+    if (!pending) return;
+    const timer = setTimeout(() => {
+      const total = data.expenses.reduce((s, e) => s + e.amount, 0);
+      const food = data.expenses.filter(e => e.category === 'Alimentação').reduce((s, e) => s + e.amount, 0);
+      const subscriptions = data.expenses.filter(e => e.category === 'Assinaturas').reduce((s, e) => s + e.amount, 0);
+      const goal = data.goals[0];
+      const text = /viagem|meta|guardar/i.test(pending) && goal
+        ? `Você já guardou ${money(goal.saved)} para ${goal.name}. Faltam ${money(Math.max(goal.target - goal.saved, 0))}. Separando ${money(food * .2 || 150)} por mês, você acelera essa conquista.`
+        : /assinatura/i.test(pending) ? `Suas assinaturas registradas somam ${money(subscriptions)} no período. Revendo metade desse valor, você liberaria ${money(subscriptions / 2)} por mês.`
+        : /delivery|alimenta/i.test(pending) ? `Você registrou ${money(food)} em Alimentação. Reduzir 20% dessa categoria representaria ${money(food * .2)} extras para seus planos.`
+        : `Seus gastos registrados somam ${money(total)}. O teto é ${money(data.budget)}: ${total <= data.budget ? `restam ${money(data.budget - total)}` : `você ultrapassou em ${money(total - data.budget)}`}.`;
+      setMessages(m => [...m, { role: 'assistant', text, time: new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) }]); setPending('');
+    }, 900);
+    return () => clearTimeout(timer);
+  }, [pending, data]);
+  function send(text: string) { if (!text.trim() || pending) return; setMessages(m => [...m, { role: 'user', text: text.trim(), time: new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) }]); setPending(text.trim()); setDraft(''); }
+  return <section className="mx-auto max-w-3xl overflow-hidden rounded-[30px] border border-[#E5E3F0] bg-white p-5 md:p-8">
+    <div className="mb-6 flex items-center gap-4 border-b border-[#E5E3F0] pb-6"><Mascot src="/assets/mascot-assistant.png" alt="Gato Eskgo segurando uma lâmpada" className="h-24 w-24 shrink-0 object-contain" /><div className="min-w-0"><h2 className="font-mono text-xs tracking-widest">ASSISTENTE ESKGO</h2><p className="mt-2 text-sm leading-relaxed text-[#645E78]">Análise inteligente com base nos seus registros reais.</p></div></div>
+    <div role="log" aria-label="Conversa com assistente" aria-live="polite" className="max-h-[480px] min-h-64 space-y-5 overflow-y-auto pr-1">
+      {!messages.length && <div className="overflow-hidden rounded-[24px] border border-[#E5E3F0] bg-[#F4F3F8] p-6 text-[#181424]"><Icon name="spark" className="text-[#5B21B6]" /><h3 className="mb-3 mt-6 text-2xl tracking-tight">Seu próximo passo começa com uma boa pergunta.</h3><p className="text-sm leading-relaxed text-[#645E78]">Pergunte sobre o mês, alimentação, assinaturas ou suas metas cadastradas.</p></div>}
+      {messages.map((m, i) => <div key={i} className={`flex items-start gap-2.5 ${m.role === 'user' ? 'flex-row-reverse' : ''}`}>
+        <ChatAvatar name={m.role === 'user' ? data.name : undefined} />
+        <div className={`min-w-0 max-w-[calc(100%-50px)] overflow-hidden rounded-[22px] p-4 text-sm leading-relaxed [overflow-wrap:anywhere] md:p-5 ${m.role === 'user' ? 'bg-[#5B21B6] text-white' : 'border border-[#E5E3F0] bg-[#F4F3F8] text-[#181424]'}`}><p>{m.text}</p><span className="mt-3 block font-mono text-xs">{m.role === 'user' ? 'Você' : 'Assistente ESKGO'} · {m.time}</span></div>
+      </div>)}
+      {pending && <div role="status" className="flex items-center gap-3 py-4 text-sm text-[#5B21B6]"><ChatAvatar />Organizando seus números…</div>}<div ref={end} />
+    </div>
+    <div className="my-5 flex flex-wrap gap-2">{['Como está meu mês?', 'Quanto gastei com alimentação?', 'Como guardar mais para a viagem?'].map(q => <button key={q} disabled={Boolean(pending)} onClick={() => send(q)} className={`${control} border border-[#E5E3F0] px-4 py-2 text-sm text-[#645E78] disabled:cursor-wait`}>{q}</button>)}</div>
+    <form onSubmit={e => { e.preventDefault(); send(draft); }} className="flex gap-2"><input aria-label="Pergunte sobre seu dinheiro" className={`${input} min-w-0 flex-1`} value={draft} onChange={e => setDraft(e.target.value)} placeholder="Pergunte sobre seu dinheiro" maxLength={500} /><button aria-label="Enviar pergunta" disabled={Boolean(pending) || !draft.trim()} className={`${control} grid w-12 shrink-0 place-items-center bg-[#5B21B6] text-white disabled:bg-stone-400`}><Icon name="arrow" /></button></form>
+  </section>;
 }
+
 export default function App() {
-const [userId, setUserId] = useState<string | null>(null);
-const [authReady, setAuthReady] = useState(false);
-const [loadingData, setLoadingData] = useState(false);
-const [data, setData] = useState(emptyData);
-const [view, setView] = useState('home');
-const [sheet, setSheet] = useState(null);
-const [toast, setToast] = useState('');
-const [all, setAll] = useState(false);
-const [activeCard, setActiveCard] = useState(0);
-const [showIntro, setShowIntro] = useState(() => !localStorage.getItem('eskgo-intro-seen'));
-const [selectedMonth, setSelectedMonth] = useState(() => today().slice(0, 7));
-const [showCashflow, setShowCashflow] = useState(false);
-useEffect(() => {
-supabase.auth.getSession().then(({ data: { session } }) => {
-setUserId(session?.user?.id ?? null);
-setAuthReady(true);
-});
-const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
-setUserId(session?.user?.id ?? null);
-});
-return () => subscription.unsubscribe();
-}, []);
-async function loadUserData(uid: string) {
-setLoadingData(true);
-try {
-const [{ data: userResp }, txRes, cardsRes, goalsRes, settingsRes] = await Promise.all([
-supabase.auth.getUser(),
-supabase.from('transactions').select('').order('date', { ascending: false }).order('created_at', { ascending: false }),
-supabase.from('cards').select('').order('created_at', { ascending: true }),
-supabase.from('goals').select('').order('created_at', { ascending: true }),
-supabase.from('user_settings').select('').eq('user_id', uid).maybeSingle(),
-]);
-const u = userResp?.user;
-const fullName = u?.user_metadata?.full_name || u?.email?.split('@')[0] || 'Usuário';
-const mappedExpenses: Expense[] = (txRes.data || []).map((t: any) => ({
-id: t.id,
-name: t.title,
-amount: Number(t.amount),
-category: t.category,
-card: t.card_name || 'Pix / dinheiro',
-date: t.date,
-}));
-const mappedCards: Card[] = (cardsRes.data || []).map((c: any) => ({
-id: c.id,
-name: c.name,
-last: c.last_digits,
-limit: Number(c.limit_amount),
-base: Number(c.used_amount),
-due: Number(c.due_day),
-}));
-const mappedGoals: Goal[] = (goalsRes.data || []).map((g: any) => ({
-id: g.id,
-name: g.title,
-saved: Number(g.current_amount),
-target: Number(g.target_amount),
-date: g.target_date || '2027-12-01',
-}));
-setData({
-expenses: mappedExpenses,
-cards: mappedCards,
-goals: mappedGoals,
-budget: settingsRes.data ? Number(settingsRes.data.budget) : 3200,
-categoryBudgets: settingsRes.data?.category_budgets || {},
-hidden: settingsRes.data?.hidden ?? false,
-name: fullName,
-email: u?.email || '',
-});
-} catch {
-setToast('Erro ao carregar dados do banco.');
-} finally {
-setLoadingData(false);
-}
-}
-useEffect(() => {
-if (userId) loadUserData(userId);
-else setData(emptyData);
-}, [userId]);
-useEffect(() => { if (toast) { const timer = setTimeout(() => setToast(''), 4000); return () => clearTimeout(timer); } }, [toast]);
-const monthExpenses = data.expenses.filter(e => e.date.startsWith(selectedMonth)).sort((a, b) => b.date.localeCompare(a.date));
-const total = monthExpenses.reduce((a, e) => a + e.amount, 0);
-const incomeTotal = incomes.filter(e => e.date.startsWith(selectedMonth)).reduce((sum, e) => sum + e.amount, 0);
-const months = [...new Set([today().slice(0, 7), ...data.expenses.map(e => e.date.slice(0, 7)), ...[0, 1, 2].map(i => {
-const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - i); return ${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')};
-})])].sort().reverse();
-const previousDate = new Date(${selectedMonth}-01T12:00:00); previousDate.setMonth(previousDate.getMonth() - 1);
-const previousMonth = ${previousDate.getFullYear()}-${String(previousDate.getMonth() + 1).padStart(2, '0')};
-const previousTotal = data.expenses.filter(e => e.date.startsWith(previousMonth)).reduce((sum, e) => sum + e.amount, 0);
-const difference = previousTotal ? Math.round((total / previousTotal - 1) * 100) : null;
-const totalSaved = data.goals.reduce((a, g) => a + g.saved, 0);
-const balance = 6000 - data.expenses.reduce((sum, e) => sum + e.amount, 0) - totalSaved;
-const sums = categories.map(category => monthExpenses.filter(e => e.category === category).reduce((a, e) => a + e.amount, 0));
-const cardTotal = (c: Card) => c.base + data.expenses.filter(e => e.card === c.name).reduce((a, e) => a + e.amount, 0);
-const card = data.cards[activeCard] || data.cards[0];
-const goal = data.goals[0];
-const notify = (message: string) => { setSheet(null); setToast(message); };
-const changeView = (v: View) => { setView(v); window.scrollTo({ top: 0, behavior: 'smooth' }); };
-const percent = (g: Goal) => g.target ? Math.round(g.saved / g.target * 100) : 0;
-async function submit(e: FormEvent) {
-e.preventDefault();
-if (!userId) return;
-const f = new FormData(e.currentTarget);
-const text = (key: string) => String(f.get(key) || '').trim();
-const amount = Number(text('amount').replace(',', '.'));
-try {
-if (sheet?.type === 'expense') {
-const payload = {
-user_id: userId,
-title: text('name'),
-amount,
-type: 'expense',
-category: text('category'),
-card_name: text('card'),
-date: text('date'),
-};
-if (sheet.id) {
-const { error } = await supabase.from('transactions').update(payload).eq('id', sheet.id);
-if (error) throw error;
-} else {
-const { error } = await supabase.from('transactions').insert(payload);
-if (error) throw error;
-}
-setSelectedMonth(payload.date.slice(0, 7));
-} else if (sheet?.type === 'card') {
-const name = text('name');
-if (data.cards.some(c => c.id !== sheet.id && c.name.toLowerCase() === name.toLowerCase())) {
-setToast('Escolha um apelido diferente para o cartão.');
-return;
-}
-const previousName = data.cards.find(c => c.id === sheet.id)?.name;
-const payload = {
-user_id: userId,
-name,
-last_digits: text('last'),
-limit_amount: amount,
-used_amount: Number(text('base')),
-due_day: Number(text('due')),
-};
-if (sheet.id) {
-const { error } = await supabase.from('cards').update(payload).eq('id', sheet.id);
-if (error) throw error;
-if (previousName && previousName !== name) {
-await supabase.from('transactions').update({ card_name: name }).eq('user_id', userId).eq('card_name', previousName);
-}
-} else {
-const { error } = await supabase.from('cards').insert(payload);
-if (error) throw error;
-}
-} else if (sheet?.type === 'goal') {
-const { error } = await supabase.from('goals').insert({
-user_id: userId,
-title: text('name'),
-target_amount: amount,
-current_amount: 0,
-target_date: text('date'),
-});
-if (error) throw error;
-} else if (sheet?.type === 'editGoal' && sheet.id) {
-const { error } = await supabase.from('goals').update({
-title: text('name'),
-target_amount: amount,
-target_date: text('date'),
-}).eq('id', sheet.id);
-if (error) throw error;
-} else if (sheet?.type === 'save' && sheet.id) {
-const currentGoal = data.goals.find(g => g.id === sheet.id);
-if (!currentGoal) return;
-const { error } = await supabase.from('goals').update({
-current_amount: currentGoal.saved + amount,
-}).eq('id', sheet.id);
-if (error) throw error;
-} else if (sheet?.type === 'budget') {
-const category = sheet.category;
-const nextBudget = category ? data.budget : amount;
-const nextCatBudgets = category ? { ...data.categoryBudgets, [category]: amount } : (data.categoryBudgets || {});
-const { error } = await supabase.from('user_settings').upsert({
-user_id: userId,
-budget: nextBudget,
-category_budgets: nextCatBudgets,
-hidden: data.hidden,
-});
-if (error) throw error;
-} else if (sheet?.type === 'account') {
-const newName = text('name');
-const { error } = await supabase.auth.updateUser({ data: { full_name: newName } });
-if (error) throw error;
-}
-await loadUserData(userId);
-notify('Salvo com sucesso no Supabase!');
-} catch (err: any) {
-setToast(err?.message || 'Erro ao salvar no banco de dados.');
-}
-}
-async function deleteExpense(id: string) {
-if (!userId) return;
-const { error } = await supabase.from('transactions').delete().eq('id', id);
-if (error) { setToast('Erro ao apagar compra.'); return; }
-await loadUserData(userId);
-notify('Compra apagada com sucesso.');
-}
-async function deleteCard(id: string) {
-if (!userId) return;
-const { error } = await supabase.from('cards').delete().eq('id', id);
-if (error) { setToast('Erro ao apagar cartão.'); return; }
-setActiveCard(0);
-await loadUserData(userId);
-notify('Cartão removido.');
-}
-async function deleteGoal(id: string) {
-if (!userId) return;
-const { error } = await supabase.from('goals').delete().eq('id', id);
-if (error) { setToast('Erro ao apagar meta.'); return; }
-await loadUserData(userId);
-notify('Meta removida.');
-}
-async function toggleHidden() {
-if (!userId) return;
-const nextHidden = !data.hidden;
-setData(d => ({ ...d, hidden: nextHidden }));
-await supabase.from('user_settings').upsert({
-user_id: userId,
-budget: data.budget,
-category_budgets: data.categoryBudgets || {},
-hidden: nextHidden,
-});
-}
-const edited = data.expenses.find(e => e.id === sheet?.id);
-const editedCard = data.cards.find(c => c.id === sheet?.id);
-const editedGoal = data.goals.find(g => g.id === sheet?.id);
-const sectionTitle = (title: string, action?: ReactNode) => {title}{action};
-const link = (label: string, action: () => void) => <button onClick={action} className={${control} flex items-center gap-2 px-1 text-sm text-[#5B21B6]}>{label};
-const goalRow = (g: Goal) => 
-<button onClick={() => setSheet({ type: 'save', id: g.id })} className={${tileControl} flex min-w-0 flex-1 items-center gap-4 py-2 text-left}>
-<Icon name={/reserva/i.test(g.name) ? 'shield' : /curso/i.test(g.name) ? 'graduation' : /carro/i.test(g.name) ? 'car' : 'goal'} />
-{g.name}{percent(g)}%<span className="block h-full rounded-full bg-[#A3E635]" style={{ width: ${Math.min(percent(g), 100)}% }} />
+  const [userId, setUserId] = useState<string | null>(null);
+  const [authReady, setAuthReady] = useState(false);
+  const [loadingData, setLoadingData] = useState(false);
+  const [data, setData] = useState<Data>(emptyData);
+  const [view, setView] = useState<View>('home');
+  const [sheet, setSheet] = useState<Sheet>(null);
+  const [toast, setToast] = useState('');
+  const [all, setAll] = useState(false);
+  const [activeCard, setActiveCard] = useState(0);
+  const [showIntro, setShowIntro] = useState(() => !localStorage.getItem('eskgo-intro-seen'));
+  const [selectedMonth, setSelectedMonth] = useState(() => today().slice(0, 7));
+  const [showCashflow, setShowCashflow] = useState(false);
 
-<button aria-label={Editar meta ${g.name}} onClick={() => setSheet({ type: 'editGoal', id: g.id })} className={${control} grid h-10 w-10 shrink-0 place-items-center bg-[#F4F3F8] text-[#645E78] hover:text-[#5B21B6]}>
-;
-if (!authReady) return ;
-if (showIntro) return <Introduction finish={() => { localStorage.setItem('eskgo-intro-seen', '1'); setShowIntro(false); window.scrollTo(0, 0); }} />;
-if (!userId) return ;
-return 
-<button aria-label="Eskgo, início" onClick={() => changeView('home')} className={${control} grid place-items-center}>
+  useEffect(() => {
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      setUserId(session?.user?.id ?? null);
+      setAuthReady(true);
+    });
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      setUserId(session?.user?.id ?? null);
+    });
+    return () => subscription.unsubscribe();
+  }, []);
 
-{([['home', 'Visão geral'], ['cards', 'Cartões'], ['goals', 'Metas']] as const).map(([v, label]) => <button key={v} aria-current={view === v ? 'page' : undefined} onClick={() => changeView(v)} className={${control} px-6 text-sm ${view === v ? 'bg-[#5B21B6] text-white' : 'text-[#645E78] hover:bg-[#F4F3F8]'}}>{label})}
+  async function loadUserData(uid: string) {
+    setLoadingData(true);
+    try {
+      const [{ data: userResp }, txRes, cardsRes, goalsRes, settingsRes] = await Promise.all([
+        supabase.auth.getUser(),
+        supabase.from('transactions').select('*').order('date', { ascending: false }).order('created_at', { ascending: false }),
+        supabase.from('cards').select('*').order('created_at', { ascending: true }),
+        supabase.from('goals').select('*').order('created_at', { ascending: true }),
+        supabase.from('user_settings').select('*').eq('user_id', uid).maybeSingle(),
+      ]);
 
-<button onClick={() => setSheet({ type: 'account' })} aria-label="Abrir conta" className={${control} flex items-center gap-3 text-left}>
-Bom ter você aquiOlá, {data.name}✳
-{data.name.slice(0, 1).toUpperCase()}
+      const u = userResp?.user;
+      const fullName = u?.user_metadata?.full_name || u?.email?.split('@')[0] || 'Usuário';
 
+      const mappedExpenses: Expense[] = (txRes.data || []).map((t: any) => ({
+        id: t.id,
+        name: t.title,
+        amount: Number(t.amount),
+        category: t.category,
+        card: t.card_name || 'Pix / dinheiro',
+        date: t.date,
+      }));
 
+      const mappedCards: Card[] = (cardsRes.data || []).map((c: any) => ({
+        id: c.id,
+        name: c.name,
+        last: c.last_digits,
+        limit: Number(c.limit_amount),
+        base: Number(c.used_amount),
+        due: Number(c.due_day),
+      }));
 
+      const mappedGoals: Goal[] = (goalsRes.data || []).map((g: any) => ({
+        id: g.id,
+        name: g.title,
+        saved: Number(g.current_amount),
+        target: Number(g.target_amount),
+        date: g.target_date || '2027-12-01',
+      }));
 
+      setData({
+        expenses: mappedExpenses,
+        cards: mappedCards,
+        goals: mappedGoals,
+        budget: settingsRes.data ? Number(settingsRes.data.budget) : 3200,
+        categoryBudgets: settingsRes.data?.category_budgets || {},
+        hidden: settingsRes.data?.hidden ?? false,
+        name: fullName,
+        email: u?.email || '',
+      });
+    } catch {
+      setToast('Erro ao carregar dados do banco.');
+    } finally {
+      setLoadingData(false);
+    }
+  }
 
-{view === 'home' ? 'SEU DINHEIRO, COM CLAREZA' : view === 'invoice' || view === 'assistant' ? 'ESKGO PLUS' : 'CADA PASSO CONTA'}{view === 'home' ? 'Tudo sob seu controle.' : view === 'cards' ? 'Sua carteira.' : view === 'invoice' ? 'Uma fatura, menos dúvidas.' : view === 'assistant' ? 'Vamos falar de dinheiro.' : 'Planos que saem do papel.'}
-{view === 'home' ? {loadingData ? 'Sincronizando...' : 'Conectado ao Supabase'} : <button onClick={() => changeView(view === 'assistant' ? 'goals' : 'home')} className={${control} flex shrink-0 items-center gap-1 px-3 text-sm text-[#645E78]}>{view === 'assistant' ? 'Metas' : 'Início'}}
-{view === 'home' && <>
-<Logo className="h-8
-w-24" /><button onClick={() => changeView('assistant')} aria-label="Seu Assistente: abrir conversa sobre suas finanças" className={${control} flex items-center gap-2 bg-[#5B21B6] px-4 text-sm font-medium text-white hover:bg-[#4C1D95]}>Seu Assistente
-{showCashflow ? 'Entradas vs. Saídas do mês' : 'Saldo atual'}<button aria-label={data.hidden ? 'Mostrar valores' : 'Ocultar valores'} aria-pressed={data.hidden} onClick={toggleHidden} className={${control} grid w-11 place-items-center}>
-{showCashflow ? ↙ Entradas{data.hidden ? 'R$ •••' : money(incomeTotal)}↗ Saídas{data.hidden ? 'R$ •••' : money(total)} : {data.hidden ? 'R$ •••••' : money(balance)}}
+  useEffect(() => {
+    if (userId) loadUserData(userId);
+    else setData(emptyData);
+  }, [userId]);
 
-{showCashflow ? monthLabel(selectedMonth) : 'Mais clareza. Mais possibilidades.'}<button aria-label={showCashflow ? 'Ver saldo atual' : 'Ver entradas e saídas do mês'} aria-pressed={showCashflow} onClick={() => setShowCashflow(v => !v)} className={${control} grid h-11 w-11 shrink-0 place-items-center border border-[#5B21B6]/20 bg-white/30}><Icon name="arrow" className={showCashflow ? 'rotate-180' : ''} />
-ESTE MÊSSelecionar mês dos registros<select value={selectedMonth} onChange={e => { setSelectedMonth(e.target.value); setAll(false); }} className={${control} max-w-full appearance-none border border-[#E5E3F0] bg-[#F4F3F8] pl-3 pr-8 text-sm text-[#645E78]}>{months.map(m => {monthLabel(m)})}
-{money(total)}{difference !== null && {difference <= 0 ? '↘' : '↗'} {Math.abs(difference)}% {difference <= 0 ? 'menos' : 'mais'}}
-em gastos registrados · {previousTotal ? 'vs. mês anterior' : 'sem registros no mês anterior'}
-<div className="my-6 flex h-3.5 gap-1 overflow-hidden rounded-full bg-[#F4F3F8]" role="img" aria-label={Gastos por categoria: ${categories.map((c, i) => c {money(sums[i])}).join(', ')}}>{sums.map((s, i) => <span key={i} style={{ width: ${total ? s / total * 100 : 0}%, backgroundColor: colors[i] }} />)}
-{categories.map((c, i) => <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: colors[i] }} />{c}{total ? Math.round(sums[i] / total * 100) : 0}%)}
+  useEffect(() => { if (toast) { const timer = setTimeout(() => setToast(''), 4000); return () => clearTimeout(timer); } }, [toast]);
 
+  const monthExpenses = data.expenses.filter(e => e.date.startsWith(selectedMonth)).sort((a, b) => b.date.localeCompare(a.date));
+  const total = monthExpenses.reduce((a, e) => a + e.amount, 0);
+  const incomeTotal = incomes.filter(e => e.date.startsWith(selectedMonth)).reduce((sum, e) => sum + e.amount, 0);
+  const months = [...new Set([today().slice(0, 7), ...data.expenses.map(e => e.date.slice(0, 7)), ...[0, 1, 2].map(i => {
+    const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - i); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+  })])].sort().reverse();
+  const previousDate = new Date(`${selectedMonth}-01T12:00:00`); previousDate.setMonth(previousDate.getMonth() - 1);
+  const previousMonth = `${previousDate.getFullYear()}-${String(previousDate.getMonth() + 1).padStart(2, '0')}`;
+  const previousTotal = data.expenses.filter(e => e.date.startsWith(previousMonth)).reduce((sum, e) => sum + e.amount, 0);
+  const difference = previousTotal ? Math.round((total / previousTotal - 1) * 100) : null;
+  const totalSaved = data.goals.reduce((a, g) => a + g.saved, 0);
+  const balance = 6000 - data.expenses.reduce((sum, e) => sum + e.amount, 0) - totalSaved;
+  const sums = categories.map(category => monthExpenses.filter(e => e.category === category).reduce((a, e) => a + e.amount, 0));
+  const cardTotal = (c: Card) => c.base + data.expenses.filter(e => e.card === c.name).reduce((a, e) => a + e.amount, 0);
+  const card = data.cards[activeCard] || data.cards[0];
+  const goal = data.goals[0];
 
-{[['plus', 'Adicionar', () => setSheet({ type: 'expense' })], ['file', 'Fatura', () => changeView('invoice')], ['card', 'Cartões', () => changeView('cards')], ['goal', 'Metas', () => changeView('goals')]].map(([icon, label, action], i) => <button key={String(label)} onClick={action as () => void} className={${control} flex min-h-[76px] flex-col items-center justify-center gap-2 rounded-[22px] px-2 text-sm md:flex-row md:gap-3 ${i === 0 ? 'bg-[#5B21B6] font-medium text-white hover:bg-[#4C1D95]' : 'border border-[#E5E3F0] bg-white hover:bg-[#F4F3F8]'}}>{String(label)})}
+  const notify = (message: string) => { setSheet(null); setToast(message); };
+  const changeView = (v: View) => { setView(v); window.scrollTo({ top: 0, behavior: 'smooth' }); };
+  const percent = (g: Goal) => g.target ? Math.round(g.saved / g.target * 100) : 0;
+  async function submit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (!userId) return;
+    const f = new FormData(e.currentTarget);
+    const text = (key: string) => String(f.get(key) || '').trim();
+    const amount = Number(text('amount').replace(',', '.'));
 
-{sectionTitle('Últimas transações', monthExpenses.length > 4 ? link(all ? 'Ver menos' : 'Ver todas', () => setAll(!all)) : undefined)}
-REGISTROS DO MÊS (TOQUE PARA EDITAR OU EXCLUIR)
-{monthExpenses.length === 0 && Nenhum gasto registrado em {monthLabel(selectedMonth)}.
-Clique em Adicionar acima para criar seu primeiro lançamento!}
-{(all ? monthExpenses : monthExpenses.slice(0, 4)).map(e => <button key={e.id} onClick={() => setSheet({ type: 'expense', id: e.id })} className={${control} flex w-full items-center gap-4 rounded-none border-b border-[#E5E3F0] py-4 text-left last:border-b-0 hover:bg-[#F4F3F8]}>
-<Icon name={e.category === 'Alimentação' ? 'utensils' : e.category === 'Lazer' ? 'ticket' : e.category === 'Transporte' ? 'car' : e.category === 'Moradia' ? 'home' : e.category === 'Assinaturas' ? 'play' : 'bag'} />
-{e.name}{e.category} · {e.card}− {money(e.amount)}{new Date(e.date + 'T12:00:00').toLocaleDateString('pt-BR', { day: '2-digit', month: 'short' })}
-)}
-{sectionTitle('Seus cartões', <button aria-label="Abrir cartões" onClick={() => changeView('cards')} className={${control} grid w-11 place-items-center text-[#645E78]}>)}
-{card ? <>
-<button aria-label="Ver carteira" onClick={() => changeView('cards')} className={${control} relative mb-5 block w-full pt-3 text-left}>
-Fatura atual{money(cardTotal(card))}
-</> : Nenhum cartão cadastrado ainda.<button onClick={() => setSheet({ type: 'card' })} className={${control} bg-[#5B21B6] px-5 text-sm text-white}>+ Novo cartão}
-Sua próxima conquista
-{goal ? <>
-<div className="grid h-28 w-28 place-items-center rounded-full" style={{ background: conic-gradient(#A3E635 ${Math.min(percent(goal), 100)}%, #E5E3F0 0) }}>{percent(goal)}%
-{goal.name}{money(goal.saved)} guardados{link('Ver metas', () => changeView('goals'))}
-</> : Você ainda não criou nenhuma meta.<button onClick={() => setSheet({ type: 'goal' })} className={${control} bg-[#5B21B6] px-5 text-sm text-white}>+ Criar meta}
+    try {
+      if (sheet?.type === 'expense') {
+        const payload = {
+          user_id: userId,
+          title: text('name'),
+          amount,
+          type: 'expense',
+          category: text('category'),
+          card_name: text('card'),
+          date: text('date'),
+        };
+        if (sheet.id) {
+          const { error } = await supabase.from('transactions').update(payload).eq('id', sheet.id);
+          if (error) throw error;
+        } else {
+          const { error } = await supabase.from('transactions').insert(payload);
+          if (error) throw error;
+        }
+        setSelectedMonth(payload.date.slice(0, 7));
+      } else if (sheet?.type === 'card') {
+        const name = text('name');
+        if (data.cards.some(c => c.id !== sheet.id && c.name.toLowerCase() === name.toLowerCase())) {
+          setToast('Escolha um apelido diferente para o cartão.');
+          return;
+        }
+        const previousName = data.cards.find(c => c.id === sheet.id)?.name;
+        const payload = {
+          user_id: userId,
+          name,
+          last_digits: text('last'),
+          limit_amount: amount,
+          used_amount: Number(text('base')),
+          due_day: Number(text('due')),
+        };
+        if (sheet.id) {
+          const { error } = await supabase.from('cards').update(payload).eq('id', sheet.id);
+          if (error) throw error;
+          if (previousName && previousName !== name) {
+            await supabase.from('transactions').update({ card_name: name }).eq('user_id', userId).eq('card_name', previousName);
+          }
+        } else {
+          const { error } = await supabase.from('cards').insert(payload);
+          if (error) throw error;
+        }
+      } else if (sheet?.type === 'goal') {
+        const { error } = await supabase.from('goals').insert({
+          user_id: userId,
+          title: text('name'),
+          target_amount: amount,
+          current_amount: 0,
+          target_date: text('date'),
+        });
+        if (error) throw error;
+      } else if (sheet?.type === 'editGoal' && sheet.id) {
+        const { error } = await supabase.from('goals').update({
+          title: text('name'),
+          target_amount: amount,
+          target_date: text('date'),
+        }).eq('id', sheet.id);
+        if (error) throw error;
+      } else if (sheet?.type === 'save' && sheet.id) {
+        const currentGoal = data.goals.find(g => g.id === sheet.id);
+        if (!currentGoal) return;
+        const { error } = await supabase.from('goals').update({
+          current_amount: currentGoal.saved + amount,
+        }).eq('id', sheet.id);
+        if (error) throw error;
+      } else if (sheet?.type === 'budget') {
+        const category = sheet.category;
+        const nextBudget = category ? data.budget : amount;
+        const nextCatBudgets = category ? { ...data.categoryBudgets, [category]: amount } : (data.categoryBudgets || {});
+        const { error } = await supabase.from('user_settings').upsert({
+          user_id: userId,
+          budget: nextBudget,
+          category_budgets: nextCatBudgets,
+          hidden: data.hidden,
+        });
+        if (error) throw error;
+      } else if (sheet?.type === 'account') {
+        const newName = text('name');
+        const { error } = await supabase.auth.updateUser({ data: { full_name: newName } });
+        if (error) throw error;
+      }
 
+      await loadUserData(userId);
+      notify('Salvo com sucesso no Supabase!');
+    } catch (err: any) {
+      setToast(err?.message || 'Erro ao salvar no banco de dados.');
+    }
+  }
 
-</>}
-{view === 'cards' && 
-{data.cards.length > 0 ? <>
-{data.cards.map((c, i) => <button aria-pressed={activeCard === i} onClick={() => setActiveCard(i)} key={c.id} className={${control} px-5 text-sm ${activeCard === i ? 'bg-[#5B21B6] text-white' : 'bg-[#F4F3F8] text-[#645E78]'}}>{c.name})}
-<button aria-label="Trocar cartão da frente" className={${control} relative w-full pt-6 text-left} onClick={() => setActiveCard((activeCard + 1) % data.cards.length)}>
-Toque na pilha para trocar o cartão
-{link('Editar cartão', () => setSheet({ type: 'card', id: card.id }))}{link('Novo cartão', () => setSheet({ type: 'card' }))}
-</> : Adicione seu primeiro cartão para acompanhar limites e faturas.<button onClick={() => setSheet({ type: 'card' })} className={${control} bg-[#5B21B6] px-6 text-sm font-medium text-white}>+ Adicionar cartão}
-{card && Fatura atual · {card.name}{money(cardTotal(card))}<div className="h-full rounded-full bg-[#A3E635]" style={{ width: ${Math.min(cardTotal(card) / card.limit * 100, 100)}% }} />{Math.round(cardTotal(card) / card.limit * 100)}% do limite usado{money(card.limit)}Vence em {card.due} diasAs faturas são calculadas automaticamente com os gastos vinculados a este cartão.}
-{data.cards.length > 0 && {sectionTitle('Próximas faturas')}{data.cards.map(c => <button key={c.id} onClick={() => setSheet({ type: 'card', id: c.id })} className="flex w-full min-w-0 items-center gap-3 border-b border-[#E5E3F0] py-5 text-left last:border-b-0 hover:bg-[#F4F3F8]">
-<span className={grid h-9 w-9 shrink-0 place-items-center rounded-xl ${/sal[aá]rio/i.test(c.name) ? 'bg-[#5B21B6] text-white' : /viagem/i.test(c.name) ? 'bg-[#181424] text-[#A3E635]' : 'bg-[#EDE9FE] text-[#5B21B6]'}}>
-{c.name}•• {c.last}{money(cardTotal(c))}Em {c.due} dias
-)}}
-}
-{view === 'goals' && 
-{sectionTitle('Seu mês', link('Ajustar teto', () => setSheet({ type: 'budget' })))}Ainda pode gastar{money(Math.max(data.budget - total, 0))}de {money(data.budget)} planejados{total > data.budget ?  · ${money(total - data.budget)} acima do teto : ''}<div className="h-full bg-[#A3E635]" style={{ width: ${Math.min(total / data.budget * 100, 100)}% }} />{categories.map((c, i) => {
-const ceiling = data.categoryBudgets?.[c] || [1400, 920, 250, 400, 230][i];
-return <button key={c} onClick={() => setSheet({ type: 'budget', category: c, id: String(i) })} className={${tileControl} min-w-0 overflow-hidden border border-[#E5E3F0] bg-white p-4 text-left}>{c}{Math.round(sums[i] / ceiling * 100)}%{money(sums[i])} de {money(ceiling)}<span className="block h-full bg-[#A3E635]" style={{ width: ${Math.min(sums[i] / ceiling * 100, 100)}% }} />;
-})}Toque em uma categoria para ajustar seu teto.
-{sectionTitle('O que você está guardando', <button aria-label="Criar meta" className={${control} grid w-11 shrink-0 place-items-center bg-[#5B21B6] text-white} onClick={() => setSheet({ type: 'goal' })}>)}
-{goal ? <>
+  async function deleteExpense(id: string) {
+    if (!userId) return;
+    const { error } = await supabase.from('transactions').delete().eq('id', id);
+    if (error) { setToast('Erro ao apagar compra.'); return; }
+    await loadUserData(userId);
+    notify('Compra apagada com sucesso.');
+  }
 
-<button aria-label="Editar meta principal" onClick={() => setSheet({ type: 'editGoal', id: goal.id })} className={${control} grid h-10 w-10 place-items-center bg-[#F4F3F8] text-[#645E78] hover:text-[#5B21B6]}>
-{goal.name}Seu próximo grande capítulo.
-{money(goal.saved)}{percent(goal)}%
-<div className="h-full bg-[#A3E635]" style={{ width: ${Math.min(percent(goal), 100)}% }} />
-de {money(goal.target)} · {new Date(goal.date + 'T12:00:00').toLocaleDateString('pt-BR', { month: 'short', year: 'numeric' })}
-<button onClick={() => setSheet({ type: 'save', id: goal.id })} className={${control} mt-6 flex w-full items-center justify-center gap-2 bg-[#5B21B6] px-5 py-3 text-white}>Guardar um valor
+  async function deleteCard(id: string) {
+    if (!userId) return;
+    const { error } = await supabase.from('cards').delete().eq('id', id);
+    if (error) { setToast('Erro ao apagar cartão.'); return; }
+    setActiveCard(0);
+    await loadUserData(userId);
+    notify('Cartão removido.');
+  }
 
-{data.goals.slice(1).map(g => goalRow(g))}
-</> : Nenhuma meta criada ainda. Clique no botão + acima para criar seu primeiro objetivo!}
-}
-{view === 'goals' && <button onClick={() => changeView('assistant')} className={${tileControl} group mt-8 flex w-full items-center justify-between gap-3 overflow-hidden border border-[#E5E3F0] bg-white p-4 text-left text-[#181424] md:p-6}>ASSISTENTE ESKGOMais clareza para a próxima conquista.Converse sobre seus registros e seus planos.}
-{view === 'invoice' && <Invoice cards={data.cards} confirm={async items => {
-if (!userId) return;
-const rows = items.map(i => ({ user_id: userId, title: i.name, amount: i.amount, type: 'expense', category: i.category, card_name: i.card, date: i.date }));
-const { error } = await supabase.from('transactions').insert(rows);
-if (error) { setToast('Erro ao salvar itens da fatura.'); return; }
-await loadUserData(userId);
-setSelectedMonth(today().slice(0, 7));
-setToast('Compras salvas no Supabase!');
-}} />}
-{view === 'assistant' && <Assistant data={{ ...data, expenses: monthExpenses }} />}
-Seu assistente financeiro para grandes conquistas.Sincronizado com Supabase
-{([['home', 'Home', 'home'], ['goals', 'Metas', 'goal'], ['assistant', 'Assistente', 'spark'], ['cards', 'Cartões', 'card'], ['profile', 'Perfil', 'user']] as const).map(([key, label, icon]) => {
-const active = sheet?.type === 'account' ? key === 'profile' : key === view;
-return <button key={key} aria-label={label} aria-current={active ? 'page' : undefined} onClick={() => key === 'profile' ? setSheet({ type: 'account' }) : changeView(key)} className={${control} grid h-[50px] w-[50px] shrink-0 place-items-center}>
-<span className={grid shrink-0 place-items-center rounded-full ${key === 'assistant' ? 'h-[50px] w-[50px] bg-gradient-to-br from-[#5B21B6] to-[#7C3AED] text-white ring-2 ring-[#A3E635]' : h-[42px] w-[42px] ${active ? 'bg-[#5B21B6] text-white' : 'bg-[#F4F3F8] text-[#645E78]'}}}><Icon name={icon} className={key === 'assistant' ? '!h-6 !w-6' : ''} />
-;
-})}
-{toast && {toast}}
-{sheet && <SheetDialog close={() => setSheet(null)} title={sheet.type === 'expense' ? sheet.id ? 'Editar compra' : 'Adicionar gasto' : sheet.type === 'card' ? sheet.id ? 'Editar cartão' : 'Novo cartão' : sheet.type === 'goal' ? 'Nova meta' : sheet.type === 'editGoal' ? 'Editar meta' : sheet.type === 'save' ? 'Mais perto da conquista' : sheet.type === 'budget' ? sheet.category || 'Seu teto do mês' : sheet.type === 'logout' ? 'Deseja sair?' : 'Seu perfil'}>
-{sheet.type === 'logout' ? <>
-Sua sessão será encerrada com segurança. Seus dados continuam salvos na sua conta.
-<button onClick={async () => { await supabase.auth.signOut(); setSheet(null); }} className={${control} w-full bg-[#5B21B6] p-3 text-white}>Sair da conta
-</> : 
-{sheet.type === 'account' && {data.name.slice(0, 1).toUpperCase()}{data.name}{data.email}}
-{(sheet.type === 'expense' || sheet.type === 'goal' || sheet.type === 'editGoal' || sheet.type === 'card' || sheet.type === 'account') && <Field label={sheet.type === 'expense' ? 'Nome da compra' : sheet.type === 'card' ? 'Apelido do cartão' : sheet.type === 'account' ? 'Seu nome' : 'Nome da conquista'}><input autoComplete="off" className={input} name="name" required maxLength={48} defaultValue={sheet.type === 'expense' ? edited?.name : sheet.type === 'card' ? editedCard?.name : sheet.type === 'editGoal' ? editedGoal?.name : sheet.type === 'account' ? data.name : ''} placeholder={sheet.type === 'expense' ? 'Ex.: Mercado' : 'Digite um nome'} />}
-{sheet.type !== 'account' && <Field label={sheet.type === 'card' ? 'Limite do cartão (R$)' : sheet.type === 'goal' || sheet.type === 'editGoal' ? 'Quanto quer guardar? (R$)' : sheet.type === 'budget' ? 'Teto mensal (R$)' : sheet.type === 'save' ? 'Quanto vai guardar? (R$)' : 'Valor da compra (R$)'}><input className={${input} text-2xl} name="amount" type="number" inputMode="decimal" min=".01" step=".01" required defaultValue={sheet.type === 'expense' ? edited?.amount : sheet.type === 'card' ? editedCard?.limit : sheet.type === 'editGoal' ? editedGoal?.target : sheet.type === 'budget' ? sheet.category ? data.categoryBudgets?.[sheet.category] || [1400, 920, 250, 400, 230][Number(sheet.id) || 0] : data.budget : sheet.type === 'save' ? 500 : undefined} placeholder="0,00" />}
-{sheet.type === 'expense' && <>{categories.map(c => {c})}{['Pix / dinheiro', ...data.cards.map(c => c.name)].map(c => {c})}<input className={input} name="date" type="date" required defaultValue={edited?.date || today()} max={today()} /></>}
-{sheet.type === 'card' && <><input className={input} name="base" type="number" min="0" step=".01" defaultValue={editedCard?.base || 0} required /><input className={input} name="due" type="number" min="1" max="31" required defaultValue={editedCard?.due || 8} /></>}
-{(sheet.type === 'goal' || sheet.type === 'editGoal') && }
-{sheet.type === 'save' && Para {data.goals.find(g => g.id === sheet.id)?.name}. O valor será somado ao seu progresso.}
-{sheet.type === 'account' && <>
-<button type="button" aria-pressed={data.hidden} onClick={toggleHidden} className={${control} flex items-center justify-between rounded-2xl bg-[#F4F3F8] px-4 text-sm}>Ocultar saldo{data.hidden ? 'Ativado' : 'Desativado'}
-Conta conectada ao Supabase. Todos os seus dados estão protegidos por senha.
-</>}
-<button type="submit" className={${control} mt-1 flex items-center justify-center gap-2 bg-[#5B21B6] px-6 py-3 font-medium text-white}>{sheet.type === 'save' ? 'Guardar valor' : 'Salvar'}
-{sheet.type === 'expense' && sheet.id && <button type="button" onClick={() => deleteExpense(sheet.id!)} className={${control} text-sm text-red-600 hover:bg-red-50}>Excluir compra}
-{sheet.type === 'card' && sheet.id && <button type="button" onClick={() => deleteCard(sheet.id!)} className={${control} text-sm text-red-600 hover:bg-red-50}>Excluir cartão}
-{sheet.type === 'editGoal' && sheet.id && <button type="button" onClick={() => deleteGoal(sheet.id!)} className={${control} text-sm text-red-600 hover:bg-red-50}>Excluir meta}
-{sheet.type === 'account' && <button type="button" onClick={() => setSheet({ type: 'logout' })} className={${control} border border-[#E5E3F0] text-sm text-[#645E78]}>Sair da conta}
-}
-}
-;
+  async function deleteGoal(id: string) {
+    if (!userId) return;
+    const { error } = await supabase.from('goals').delete().eq('id', id);
+    if (error) { setToast('Erro ao apagar meta.'); return; }
+    await loadUserData(userId);
+    notify('Meta removida.');
+  }
+
+  async function toggleHidden() {
+    if (!userId) return;
+    const nextHidden = !data.hidden;
+    setData(d => ({ ...d, hidden: nextHidden }));
+    await supabase.from('user_settings').upsert({
+      user_id: userId,
+      budget: data.budget,
+      category_budgets: data.categoryBudgets || {},
+      hidden: nextHidden,
+    });
+  }
+
+  const edited = data.expenses.find(e => e.id === sheet?.id);
+  const editedCard = data.cards.find(c => c.id === sheet?.id);
+  const editedGoal = data.goals.find(g => g.id === sheet?.id);
+
+  const sectionTitle = (title: string, action?: ReactNode) => <div className="mb-5 flex min-h-11 items-center justify-between gap-4"><h2 className="text-xl font-medium tracking-tight">{title}</h2>{action}</div>;
+  const link = (label: string, action: () => void) => <button onClick={action} className={`${control} flex items-center gap-2 px-1 text-sm text-[#5B21B6]`}>{label}<Icon name="arrow" className="!h-4 !w-4" /></button>;
+
+  const goalRow = (g: Goal) => <div key={g.id} className="flex items-center gap-2 py-2">
+    <button onClick={() => setSheet({ type: 'save', id: g.id })} className={`${tileControl} flex min-w-0 flex-1 items-center gap-4 py-2 text-left`}>
+      <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[#EDE9FE] text-[#5B21B6]"><Icon name={/reserva/i.test(g.name) ? 'shield' : /curso/i.test(g.name) ? 'graduation' : /carro/i.test(g.name) ? 'car' : 'goal'} /></span>
+      <span className="min-w-0 flex-1"><span className="mb-2 flex justify-between gap-2 text-sm"><span className="truncate font-medium">{g.name}</span><span className="text-[#645E78]">{percent(g)}%</span></span><span className="block h-1 overflow-hidden rounded-full bg-[#E5E3F0]"><span className="block h-full rounded-full bg-[#A3E635]" style={{ width: `${Math.min(percent(g), 100)}%` }} /></span></span>
+    </button>
+    <button aria-label={`Editar meta ${g.name}`} onClick={() => setSheet({ type: 'editGoal', id: g.id })} className={`${control} grid h-10 w-10 shrink-0 place-items-center bg-[#F4F3F8] text-[#645E78] hover:text-[#5B21B6]`}><Icon name="edit" className="!h-4 !w-4" /></button>
+  </div>;
+
+  if (!authReady) return <main className="grid min-h-dvh place-items-center bg-[#F4F3F8]"><Logo className="h-auto w-48 animate-pulse" /></main>;
+  if (showIntro) return <Introduction finish={() => { localStorage.setItem('eskgo-intro-seen', '1'); setShowIntro(false); window.scrollTo(0, 0); }} />;
+  if (!userId) return <Access />;
+
+  return <div className="min-h-dvh overflow-x-hidden bg-[#F4F3F8] font-sans text-[#181424] selection:bg-[#D8CCFA] selection:text-[#181424]">
+    <header className="border-b border-[#E5E3F0]">
+      <div className="mx-auto flex h-24 max-w-[1440px] items-center justify-between px-5 md:px-10 lg:h-28 lg:px-14 min-[2000px]:max-w-[1800px]">
+        <button aria-label="Eskgo, início" onClick={() => changeView('home')} className={`${control} grid place-items-center`}><Logo className="h-10 w-28" /></button>
+        <nav aria-label="Navegação principal" className="hidden items-center gap-2 rounded-full border border-[#E5E3F0] bg-white p-1 md:flex">
+          {([['home', 'Visão geral'], ['cards', 'Cartões'], ['goals', 'Metas']] as const).map(([v, label]) => <button key={v} aria-current={view === v ? 'page' : undefined} onClick={() => changeView(v)} className={`${control} px-6 text-sm ${view === v ? 'bg-[#5B21B6] text-white' : 'text-[#645E78] hover:bg-[#F4F3F8]'}`}>{label}</button>)}
+        </nav>
+        <button onClick={() => setSheet({ type: 'account' })} aria-label="Abrir conta" className={`${control} flex items-center gap-3 text-left`}>
+          <span className="hidden text-sm md:block"><span className="block text-xs text-[#645E78]">Bom ter você aqui</span>Olá, {data.name}<span className="ml-2">✳</span></span>
+          <span className="grid h-11 w-11 place-items-center rounded-full border border-[#D8CCFA]/30 bg-[#EEE5FC] text-sm text-[#5B21B6]">{data.name.slice(0, 1).toUpperCase()}</span>
+        </button>
+      </div>
+    </header>
+    <main className="mx-auto max-w-[1440px] px-5 pb-24 pt-7 md:px-10 md:pb-12 lg:px-14 lg:pt-10 min-[2000px]:max-w-[1800px] min-[2000px]:pt-16">
+      <div className="mb-7 flex items-end justify-between gap-4 lg:mb-8">
+        <div className="min-w-0"><div className="mb-2 font-mono text-xs tracking-[.2em] text-[#645E78]">{view === 'home' ? 'SEU DINHEIRO, COM CLAREZA' : view === 'invoice' || view === 'assistant' ? 'ESKGO PLUS' : 'CADA PASSO CONTA'}</div><h1 className="text-[29px] font-medium tracking-[-.045em] lg:text-4xl">{view === 'home' ? 'Tudo sob seu controle.' : view === 'cards' ? 'Sua carteira.' : view === 'invoice' ? 'Uma fatura, menos dúvidas.' : view === 'assistant' ? 'Vamos falar de dinheiro.' : 'Planos que saem do papel.'}</h1></div>
+        {view === 'home' ? <span className="hidden items-center gap-2 pb-1 text-sm text-[#645E78] lg:flex"><span className="h-1.5 w-1.5 rounded-full bg-[#5B21B6]" />{loadingData ? 'Sincronizando...' : 'Conectado ao Supabase'}</span> : <button onClick={() => changeView(view === 'assistant' ? 'goals' : 'home')} className={`${control} flex shrink-0 items-center gap-1 px-3 text-sm text-[#645E78]`}><Icon name="back" />{view === 'assistant' ? 'Metas' : 'Início'}</button>}
+      </div>
+
+      {view === 'home' && <>
+        <div className="grid gap-5 lg:grid-cols-[1.14fr_1fr] lg:gap-6">
+          <section className="relative flex min-h-[290px] flex-col justify-between overflow-hidden rounded-[30px] border border-[#E5E3F0] bg-[linear-gradient(115deg,#BFA9FE_0%,#D8CCFA_40%,#BF9DF5_100%)] p-6 text-[#181424]">
+            <div className="pointer-events-none absolute -bottom-52 -right-24 h-[440px] w-[440px] rounded-full border border-black/10" /><div className="pointer-events-none absolute -bottom-40 -right-12 h-[340px] w-[340px] rounded-full border border-black/10" />
+            <div className="relative flex items-center justify-between gap-3"><Logo className="h-8 w-24" /><button onClick={() => changeView('assistant')} aria-label="Seu Assistente: abrir conversa sobre suas finanças" className={`${control} flex items-center gap-2 bg-[#5B21B6] px-4 text-sm font-medium text-white hover:bg-[#4C1D95]`}><Icon name="spark" />Seu Assistente</button></div>
+            <div className="relative my-5" aria-live="polite"><div className="flex items-center gap-3 text-sm">{showCashflow ? 'Entradas vs. Saídas do mês' : 'Saldo atual'}<button aria-label={data.hidden ? 'Mostrar valores' : 'Ocultar valores'} aria-pressed={data.hidden} onClick={toggleHidden} className={`${control} grid w-11 place-items-center`}><Icon name="eye" /></button></div>
+              {showCashflow ? <div className="grid grid-cols-2 gap-5 py-2"><div><p className="mb-2 text-sm">↙ Entradas</p><p className="text-2xl font-medium tracking-tight md:text-3xl">{data.hidden ? 'R$ •••' : money(incomeTotal)}</p></div><div><p className="mb-2 text-sm">↗ Saídas</p><p className="text-2xl font-medium tracking-tight md:text-3xl">{data.hidden ? 'R$ •••' : money(total)}</p></div></div> : <p className="text-[42px] font-medium leading-tight tracking-[-.055em] md:text-[54px] xl:text-[60px]">{data.hidden ? 'R$ •••••' : money(balance)}</p>}
+            </div>
+            <div className="relative flex items-center justify-between gap-3 text-sm"><span>{showCashflow ? monthLabel(selectedMonth) : 'Mais clareza. Mais possibilidades.'}</span><button aria-label={showCashflow ? 'Ver saldo atual' : 'Ver entradas e saídas do mês'} aria-pressed={showCashflow} onClick={() => setShowCashflow(v => !v)} className={`${control} grid h-11 w-11 shrink-0 place-items-center border border-[#5B21B6]/20 bg-white/30`}><Icon name="arrow" className={showCashflow ? 'rotate-180' : ''} /></button></div>
+          </section>
+          <section className="overflow-hidden rounded-[30px] border border-[#E5E3F0] bg-white p-6 md:p-8">
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-2"><span className="font-mono text-xs tracking-[.16em] text-[#645E78]">ESTE MÊS</span><label className="relative min-w-0"><span className="sr-only">Selecionar mês dos registros</span><select value={selectedMonth} onChange={e => { setSelectedMonth(e.target.value); setAll(false); }} className={`${control} max-w-full appearance-none border border-[#E5E3F0] bg-[#F4F3F8] pl-3 pr-8 text-sm text-[#645E78]`}>{months.map(m => <option key={m} value={m}>{monthLabel(m)}</option>)}</select><Icon name="down" className="pointer-events-none absolute right-2 top-3.5 !h-4 !w-4" /></label></div>
+            <div className="flex flex-wrap items-end gap-x-4 gap-y-2"><p className="text-[38px] font-medium tracking-[-.05em]">{money(total)}</p>{difference !== null && <span className="mb-2 rounded-full bg-[#EEE5FC] px-2 py-1 text-xs text-[#5B21B6]">{difference <= 0 ? '↘' : '↗'} {Math.abs(difference)}% {difference <= 0 ? 'menos' : 'mais'}</span>}</div>
+            <p className="mt-1 text-sm text-[#645E78]">em gastos registrados · {previousTotal ? 'vs. mês anterior' : 'sem registros no mês anterior'}</p>
+            <div className="my-6 flex h-3.5 gap-1 overflow-hidden rounded-full bg-[#F4F3F8]" role="img" aria-label={`Gastos por categoria: ${categories.map((c, i) => `${c} ${money(sums[i])}`).join(', ')}`}>{sums.map((s, i) => <span key={i} style={{ width: `${total ? s / total * 100 : 0}%`, backgroundColor: colors[i] }} />)}</div>
+            <div className="flex flex-wrap gap-x-5 gap-y-3">{categories.map((c, i) => <span key={c} className="flex items-center gap-2 text-sm text-[#645E78]"><span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: colors[i] }} />{c}<span className="text-[#181424]">{total ? Math.round(sums[i] / total * 100) : 0}%</span></span>)}</div>
+          </section>
+        </div>
+        <div className="my-6 grid grid-cols-4 gap-2 lg:my-7 lg:max-w-[800px] lg:gap-4">
+          {[['plus', 'Adicionar', () => setSheet({ type: 'expense' })], ['file', 'Fatura', () => changeView('invoice')], ['card', 'Cartões', () => changeView('cards')], ['goal', 'Metas', () => changeView('goals')]].map(([icon, label, action], i) => <button key={String(label)} onClick={action as () => void} className={`${control} flex min-h-[76px] flex-col items-center justify-center gap-2 rounded-[22px] px-2 text-sm md:flex-row md:gap-3 ${i === 0 ? 'bg-[#5B21B6] font-medium text-white hover:bg-[#4C1D95]' : 'border border-[#E5E3F0] bg-white hover:bg-[#F4F3F8]'}`}><Icon name={String(icon)} />{String(label)}</button>)}
+        </div>
+        <div className="grid items-start gap-8 lg:grid-cols-[1.14fr_1fr] lg:gap-6">
+          <section className="min-w-0 overflow-hidden rounded-[30px] border border-[#E5E3F0] bg-white p-4 md:p-6">
+            {sectionTitle('Últimas transações', monthExpenses.length > 4 ? link(all ? 'Ver menos' : 'Ver todas', () => setAll(!all)) : undefined)}
+            <div className="mb-2 font-mono text-xs tracking-widest text-[#645E78]">REGISTROS DO MÊS (TOQUE PARA EDITAR OU EXCLUIR)</div>
+            {monthExpenses.length === 0 && <div className="py-10 text-center text-sm leading-relaxed text-[#645E78]">Nenhum gasto registrado em {monthLabel(selectedMonth)}.<br />Clique em <strong>Adicionar</strong> acima para criar seu primeiro lançamento!</div>}
+            {(all ? monthExpenses : monthExpenses.slice(0, 4)).map(e => <button key={e.id} onClick={() => setSheet({ type: 'expense', id: e.id })} className={`${control} flex w-full items-center gap-4 rounded-none border-b border-[#E5E3F0] py-4 text-left last:border-b-0 hover:bg-[#F4F3F8]`}>
+              <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-[#F4F3F8] text-[#5B21B6]"><Icon name={e.category === 'Alimentação' ? 'utensils' : e.category === 'Lazer' ? 'ticket' : e.category === 'Transporte' ? 'car' : e.category === 'Moradia' ? 'home' : e.category === 'Assinaturas' ? 'play' : 'bag'} /></span>
+              <span className="min-w-0 flex-1"><span className="block truncate text-sm font-medium">{e.name}</span><span className="mt-1 block text-xs text-[#645E78]">{e.category} · {e.card}</span></span><span className="shrink-0 text-right"><span className="block text-sm">− {money(e.amount)}</span><span className="mt-1 block text-xs text-[#645E78]">{new Date(e.date + 'T12:00:00').toLocaleDateString('pt-BR', { day: '2-digit', month: 'short' })}</span></span>
+            </button>)}
+          </section>
+          <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-2">
+            <section className="min-w-0 overflow-hidden rounded-[26px] border border-[#E5E3F0] bg-white p-5">
+              {sectionTitle('Seus cartões', <button aria-label="Abrir cartões" onClick={() => changeView('cards')} className={`${control} grid w-11 place-items-center text-[#645E78]`}><Icon name="arrow" /></button>)}
+              {card ? <>
+                <button aria-label="Ver carteira" onClick={() => changeView('cards')} className={`${control} relative mb-5 block w-full pt-3 text-left`}><div className="absolute inset-x-4 top-0 h-24 rounded-[23px] bg-[#D8CCFA]" /><div className="absolute inset-x-2 top-1.5 h-24 rounded-[23px] bg-[#EEE5FC]" /><div className="relative"><WalletCard card={card} compact /></div></button>
+                <div className="flex justify-between gap-2 text-xs text-[#645E78]"><span>Fatura atual</span><span className="text-sm text-[#181424]">{money(cardTotal(card))}</span></div>
+              </> : <div className="py-8 text-center"><p className="mb-4 text-sm text-[#645E78]">Nenhum cartão cadastrado ainda.</p><button onClick={() => setSheet({ type: 'card' })} className={`${control} bg-[#5B21B6] px-5 text-sm text-white`}>+ Novo cartão</button></div>}
+            </section>
+            <section className="min-w-0 overflow-hidden rounded-[26px] border border-[#E5E3F0] bg-white p-5">
+              <div className="mb-5 flex min-h-11 items-center gap-2.5"><Icon name="goal" className="!h-[22px] !w-[22px] text-[#5B21B6]" /><h2 className="text-xl font-medium tracking-tight">Sua próxima conquista</h2></div>
+              {goal ? <>
+                <div className="mb-5 mt-6 flex items-center justify-center"><div className="grid h-28 w-28 place-items-center rounded-full" style={{ background: `conic-gradient(#A3E635 ${Math.min(percent(goal), 100)}%, #E5E3F0 0)` }}><div className="grid h-[100px] w-[100px] place-items-center rounded-full bg-white text-2xl tracking-tight">{percent(goal)}%</div></div></div>
+                <h3 className="text-center text-sm font-medium">{goal.name}</h3><p className="mt-1 text-center text-xs text-[#645E78]">{money(goal.saved)} guardados</p><div className="mt-4 flex justify-center">{link('Ver metas', () => changeView('goals'))}</div>
+              </> : <div className="py-8 text-center"><p className="mb-4 text-sm text-[#645E78]">Você ainda não criou nenhuma meta.</p><button onClick={() => setSheet({ type: 'goal' })} className={`${control} bg-[#5B21B6] px-5 text-sm text-white`}>+ Criar meta</button></div>}
+            </section>
+          </div>
+        </div>
+      </>}
+
+      {view === 'cards' && <div className="grid items-start gap-8 lg:grid-cols-2 lg:gap-16">
+        <section className="min-w-0 overflow-hidden rounded-[30px] border border-[#E5E3F0] bg-white p-4 md:p-6">
+          {data.cards.length > 0 ? <>
+                        <div className="mb-7 flex flex-wrap gap-2">{data.cards.map((c, i) => <button aria-pressed={activeCard === i} onClick={() => setActiveCard(i)} key={c.id} className={`${control} px-5 text-sm ${activeCard === i ? 'bg-[#5B21B6] text-white' : 'bg-[#F4F3F8] text-[#645E78]'}`}>{c.name}</button>)}</div>
+            <button aria-label="Trocar cartão da frente" className={`${control} relative w-full pt-6 text-left`} onClick={() => setActiveCard((activeCard + 1) % data.cards.length)}><span className="absolute inset-x-6 top-0 h-40 rounded-[26px] bg-[#D8CCFA]" /><span className="absolute inset-x-3 top-3 h-40 rounded-[26px] bg-[#EEE5FC]" /><WalletCard card={card} /></button>
+            <p className="mt-4 text-center text-sm text-[#645E78]">Toque na pilha para trocar o cartão</p>
+            <div className="mt-5 flex justify-between">{link('Editar cartão', () => setSheet({ type: 'card', id: card.id }))}{link('Novo cartão', () => setSheet({ type: 'card' }))}</div>
+          </> : <div className="py-12 text-center"><p className="mb-4 text-base text-[#645E78]">Adicione seu primeiro cartão para acompanhar limites e faturas.</p><button onClick={() => setSheet({ type: 'card' })} className={`${control} bg-[#5B21B6] px-6 text-sm font-medium text-white`}>+ Adicionar cartão</button></div>}
+        </section>
+        {card && <section className="h-auto self-start overflow-hidden rounded-[30px] border border-[#E5E3F0] bg-white p-6"><p className="text-sm text-[#645E78]">Fatura atual · {card.name}</p><h2 className="my-4 text-5xl tracking-tighter">{money(cardTotal(card))}</h2><div className="my-6 h-2 overflow-hidden rounded-full bg-[#E5E3F0]"><div className="h-full rounded-full bg-[#A3E635]" style={{ width: `${Math.min(cardTotal(card) / card.limit * 100, 100)}%` }} /></div><div className="flex justify-between text-sm text-[#645E78]"><span>{Math.round(cardTotal(card) / card.limit * 100)}% do limite usado</span><span>{money(card.limit)}</span></div><p className="mt-5 text-sm text-[#5B21B6]">Vence em {card.due} dias</p><p className="mt-6 border-t border-[#E5E3F0] pt-5 text-sm leading-relaxed text-[#645E78]">As faturas são calculadas automaticamente com os gastos vinculados a este cartão.</p></section>}
+        {data.cards.length > 0 && <section className="min-w-0 overflow-hidden rounded-[30px] border border-[#E5E3F0] bg-white p-4 md:p-6 lg:col-span-2">{sectionTitle('Próximas faturas')}{data.cards.map(c => <button key={c.id} onClick={() => setSheet({ type: 'card', id: c.id })} className="flex w-full min-w-0 items-center gap-3 border-b border-[#E5E3F0] py-5 text-left last:border-b-0 hover:bg-[#F4F3F8]">
+          <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-xl ${/sal[aá]rio/i.test(c.name) ? 'bg-[#5B21B6] text-white' : /viagem/i.test(c.name) ? 'bg-[#181424] text-[#A3E635]' : 'bg-[#EDE9FE] text-[#5B21B6]'}`}><Icon name="card" /></span>
+          <span className="min-w-0 flex-1 truncate">{c.name}<span className="ml-3 text-sm text-[#645E78]">•• {c.last}</span></span><span className="shrink-0 text-right">{money(cardTotal(c))}<span className="mt-1 block text-xs text-[#645E78]">Em {c.due} dias</span></span>
+        </button>)}</section>}
+      </div>}
+
+      {view === 'goals' && <div className="grid items-start gap-8 lg:grid-cols-2 lg:gap-12">
+        <section className="min-w-0 overflow-hidden rounded-[30px] border border-[#E5E3F0] bg-white p-4 md:p-6">{sectionTitle('Seu mês', link('Ajustar teto', () => setSheet({ type: 'budget' })))}<p className="text-sm text-[#645E78]">Ainda pode gastar</p><p className="my-3 text-4xl tracking-tighter md:text-5xl">{money(Math.max(data.budget - total, 0))}</p><p className="text-sm text-[#645E78]">de {money(data.budget)} planejados{total > data.budget ? ` · ${money(total - data.budget)} acima do teto` : ''}</p><div className="my-7 h-2 overflow-hidden rounded-full bg-[#E5E3F0]"><div className="h-full bg-[#A3E635]" style={{ width: `${Math.min(total / data.budget * 100, 100)}%` }} /></div><div className="grid grid-cols-2 gap-3">{categories.map((c, i) => {
+          const ceiling = data.categoryBudgets?.[c] ||[i];
+          return <button key={c} onClick={() => setSheet({ type: 'budget', category: c, id: String(i) })} className={`${tileControl} min-w-0 overflow-hidden border border-[#E5E3F0] bg-white p-4 text-left`}><span className="text-sm text-[#645E78]">{c}</span><p className="mt-3 text-xl">{Math.round(sums[i] / ceiling * 100)}%</p><p className="mt-1 text-xs text-[#645E78]">{money(sums[i])} de {money(ceiling)}</p><span className="mt-3 block h-1 overflow-hidden rounded-full bg-[#E5E3F0]"><span className="block h-full bg-[#A3E635]" style={{ width: `${Math.min(sums[i] / ceiling * 100, 100)}%` }} /></span></button>;
+        })}</div><p className="mt-5 text-sm text-[#645E78]">Toque em uma categoria para ajustar seu teto.</p></section>
+        <section className="min-w-0 overflow-hidden rounded-[30px] border border-[#E5E3F0] bg-white p-4 md:p-6">
+          {sectionTitle('O que você está guardando', <button aria-label="Criar meta" className={`${control} grid w-11 shrink-0 place-items-center bg-[#5B21B6] text-white`} onClick={() => setSheet({ type: 'goal' })}><Icon name="plus" /></button>)}
+          {goal ? <>
+            <div className="mb-4 min-w-0 overflow-hidden rounded-[24px] border border-[#E5E3F0] bg-white p-4 text-[#181424] md:p-6">
+              <div className="flex items-center justify-between"><Icon name="spark" className="text-[#5B21B6]" /><button aria-label="Editar meta principal" onClick={() => setSheet({ type: 'editGoal', id: goal.id })} className={`${control} grid h-10 w-10 place-items-center bg-[#F4F3F8] text-[#645E78] hover:text-[#5B21B6]`}><Icon name="edit" className="!h-4 !w-4" /></button></div>
+              <h3 className="mb-2 mt-4 text-2xl tracking-tight">{goal.name}</h3><p className="text-sm text-[#645E78]">Seu próximo grande capítulo.</p>
+              <div className="mb-3 mt-7 flex flex-wrap items-end justify-between gap-2"><span className="text-3xl tracking-tight">{money(goal.saved)}</span><span>{percent(goal)}%</span></div>
+              <div className="h-1 w-full overflow-hidden rounded-full bg-[#E5E3F0]"><div className="h-full bg-[#A3E635]" style={{ width: `${Math.min(percent(goal), 100)}%` }} /></div>
+              <p className="mt-3 text-sm text-[#645E78]">de {money(goal.target)} · {new Date(goal.date + 'T12:00:00').toLocaleDateString('pt-BR', { month: 'short', year: 'numeric' })}</p>
+              <button onClick={() => setSheet({ type: 'save', id: goal.id })} className={`${control} mt-6 flex w-full items-center justify-center gap-2 bg-[#5B21B6] px-5 py-3 text-white`}><Icon name="plus" />Guardar um valor</button>
+            </div>
+            {data.goals.slice(1).map(g => goalRow(g))}
+          </> : <div className="py-12 text-center"><p className="mb-4 text-sm text-[#645E78]">Nenhuma meta criada ainda. Clique no botão <strong>+</strong> acima para criar seu primeiro objetivo!</p></div>}
+        </section>
+      </div>}
+      {view === 'goals' && <button onClick={() => changeView('assistant')} className={`${tileControl} group mt-8 flex w-full items-center justify-between gap-3 overflow-hidden border border-[#E5E3F0] bg-white p-4 text-left text-[#181424] md:p-6`}><span className="flex min-w-0 items-center gap-2 md:gap-5"><Mascot src="/assets/mascot-assistant.png" alt="Gato Eskgo com uma lâmpada" className="h-28 w-24 shrink-0 object-contain md:h-36 md:w-36" /><span className="min-w-0"><span className="font-mono text-xs tracking-widest text-[#5B21B6]">ASSISTENTE ESKGO</span><span className="mt-2 block text-lg tracking-tight md:text-xl">Mais clareza para a próxima conquista.</span><span className="mt-2 block text-sm text-[#645E78]">Converse sobre seus registros e seus planos.</span></span></span><span className="grid h-10 w-10 shrink-0 place-items-center self-center rounded-full bg-[#F4F3F8] text-[#5B21B6] transition-colors group-hover:bg-[#5B21B6] group-hover:text-white group-focus-visible:bg-[#5B21B6] group-focus-visible:text-white"><Icon name="arrow" className="!h-[18px] !w-[18px]" /></span></button>}
+
+      {view === 'invoice' && <Invoice cards={data.cards} confirm={async items => {
+        if (!userId) return;
+        const rows = items.map(i => ({ user_id: userId, title: i.name, amount: i.amount, type: 'expense', category: i.category, card_name: i.card, date: i.date }));
+        const { error } = await supabase.from('transactions').insert(rows);
+        if (error) { setToast('Erro ao salvar itens da fatura.'); return; }
+        await loadUserData(userId);
+        setSelectedMonth(today().slice(0, 7));
+        setToast('Compras salvas no Supabase!');
+      }} />}
+
+      {view === 'assistant' && <Assistant data={{ ...data, expenses: monthExpenses }} />}
+
+      <footer className="mt-12 flex flex-col justify-between gap-3 border-t border-[#E5E3F0] pt-6 text-xs text-[#645E78] md:flex-row"><span>Seu assistente financeiro para grandes conquistas.</span><span className="flex items-center gap-2"><span className="h-1.5 w-1.5 rounded-full bg-[#5B21B6]" />Sincronizado com Supabase</span></footer>
+    </main>
+
+    <nav aria-label="Navegação mobile" className="fixed bottom-4 left-1/2 z-50 flex -translate-x-1/2 items-center gap-2 rounded-full border border-[#E5E3F0] bg-white p-[6px] shadow-[0_8px_32px_#18142418] md:hidden">
+      {([['home', 'Home', 'home'], ['goals', 'Metas', 'goal'], ['assistant', 'Assistente', 'spark'], ['cards', 'Cartões', 'card'], ['profile', 'Perfil', 'user']] as const).map(([key, label, icon]) => {
+        const active = sheet?.type === 'account' ? key === 'profile' : key === view;
+        return <button key={key} aria-label={label} aria-current={active ? 'page' : undefined} onClick={() => key === 'profile' ? setSheet({ type: 'account' }) : changeView(key)} className={`${control} grid h-[50px] w-[50px] shrink-0 place-items-center`}>
+          <span className={`grid shrink-0 place-items-center rounded-full ${key === 'assistant' ? 'h-[50px] w-[50px] bg-gradient-to-br from-[#5B21B6] to-[#7C3AED] text-white ring-2 ring-[#A3E635]' : `h-[42px] w-[42px] ${active ? 'bg-[#5B21B6] text-white' : 'bg-[#F4F3F8] text-[#645E78]'}`}`}><Icon name={icon} className={key === 'assistant' ? '!h-6 !w-6' : ''} /></span>
+        </button>;
+      })}
+    </nav>
+
+    {toast && <div role="status" className="fixed bottom-28 left-1/2 z- flex w-[calc(100%-40px)] max-w-md -translate-x-1/2 items-center gap-3 rounded-2xl border border-[#BF9DF5]/25 bg-white p-4 text-sm shadow-xl md:bottom-6"><Icon name="check" className="text-[#5B21B6]" />{toast}</div>}
+
+    {sheet && <SheetDialog close={() => setSheet(null)} title={sheet.type === 'expense' ? sheet.id ? 'Editar compra' : 'Adicionar gasto' : sheet.type === 'card' ? sheet.id ? 'Editar cartão' : 'Novo cartão' : sheet.type === 'goal' ? 'Nova meta' : sheet.type === 'editGoal' ? 'Editar meta' : sheet.type === 'save' ? 'Mais perto da conquista' : sheet.type === 'budget' ? sheet.category || 'Seu teto do mês' : sheet.type === 'logout' ? 'Deseja sair?' : 'Seu perfil'}>
+      {sheet.type === 'logout' ? <>
+        <p className="mb-6 text-sm leading-relaxed text-[#645E78]">Sua sessão será encerrada com segurança. Seus dados continuam salvos na sua conta.</p>
+        <button onClick={async () => { await supabase.auth.signOut(); setSheet(null); }} className={`${control} w-full bg-[#5B21B6] p-3 text-white`}>Sair da conta</button>
+      </> : <form onSubmit={submit} className="grid gap-5">
+        {sheet.type === 'account' && <div className="flex min-w-0 items-center gap-4 border-b border-[#E5E3F0] pb-5"><span className="grid h-14 w-14 shrink-0 place-items-center rounded-full bg-[#EDE9FE] text-xl text-[#5B21B6]">{data.name.slice(0, 1).toUpperCase()}</span><div className="min-w-0"><p className="truncate text-lg font-medium">{data.name}</p><p className="truncate text-sm text-[#645E78]">{data.email}</p></div></div>}
+
+        {(sheet.type === 'expense' || sheet.type === 'goal' || sheet.type === 'editGoal' || sheet.type === 'card' || sheet.type === 'account') && <Field label={sheet.type === 'expense' ? 'Nome da compra' : sheet.type === 'card' ? 'Apelido do cartão' : sheet.type === 'account' ? 'Seu nome' : 'Nome da conquista'}><input autoComplete="off" className={input} name="name" required maxLength={48} defaultValue={sheet.type === 'expense' ? edited?.name : sheet.type === 'card' ? editedCard?.name : sheet.type === 'editGoal' ? editedGoal?.name : sheet.type === 'account' ? data.name : ''} placeholder={sheet.type === 'expense' ? 'Ex.: Mercado' : 'Digite um nome'} /></Field>}
+
+        {sheet.type !== 'account' && <Field label={sheet.type === 'card' ? 'Limite do cartão (R$)' : sheet.type === 'goal' || sheet.type === 'editGoal' ? 'Quanto quer guardar? (R$)' : sheet.type === 'budget' ? 'Teto mensal (R$)' : sheet.type === 'save' ? 'Quanto vai guardar? (R$)' : 'Valor da compra (R$)'}><input className={`${input} text-2xl`} name="amount" type="number" inputMode="decimal" min=".01" step=".01" required defaultValue={sheet.type === 'expense' ? edited?.amount : sheet.type === 'card' ? editedCard?.limit : sheet.type === 'editGoal' ? editedGoal?.target : sheet.type === 'budget' ? sheet.category ? data.categoryBudgets?.[sheet.category] ||[Number(sheet.id) || 0] : data.budget : sheet.type === 'save' ? 500 : undefined} placeholder="0,00" /></Field>}
+
+        {sheet.type === 'expense' && <><Field label="Categoria"><select className={input} name="category" defaultValue={edited?.category}>{categories.map(c => <option key={c}>{c}</option>)}</select></Field><Field label="Como pagou?"><select className={input} name="card" defaultValue={edited?.card}>{['Pix / dinheiro', ...data.cards.map(c => c.name)].map(c => <option key={c}>{c}</option>)}</select></Field><Field label="Data da compra"><input className={input} name="date" type="date" required defaultValue={edited?.date || today()} max={today()} /></Field></>}
+
+        {sheet.type === 'card' && <><Field label="Últimos quatro dígitos"><input className={input} name="last" inputMode="numeric" pattern="[0-9]{4}" maxLength={4} required defaultValue={editedCard?.last} placeholder="0000" /></Field><Field label="Fatura anterior aos registros (R$)"><input className={input} name="base" type="number" min="0" step=".01" defaultValue={editedCard?.base || 0} required /></Field><Field label="Vence em quantos dias?"><input className={input} name="due" type="number" min="1" max="31" required defaultValue={editedCard?.due || 8} /></Field></>}
+
+        {(sheet.type === 'goal' || sheet.type === 'editGoal') && <Field label="Data da conquista"><input className={input} name="date" type="date" defaultValue={editedGoal?.date} required /></Field>}
+
+        {sheet.type === 'save' && <p className="text-sm text-[#645E78]">Para {data.goals.find(g => g.id === sheet.id)?.name}. O valor será somado ao seu progresso.</p>}
+
+        {sheet.type === 'account' && <>
+          <button type="button" aria-pressed={data.hidden} onClick={toggleHidden} className={`${control} flex items-center justify-between rounded-2xl bg-[#F4F3F8] px-4 text-sm`}>Ocultar saldo<span>{data.hidden ? 'Ativado' : 'Desativado'}</span></button>
+          <p className="text-xs text-[#645E78]">Conta conectada ao Supabase. Todos os seus dados estão protegidos por senha.</p>
+        </>}
+
+        <button type="submit" className={`${control} mt-1 flex items-center justify-center gap-2 bg-[#5B21B6] px-6 py-3 font-medium text-white`}>{sheet.type === 'save' ? 'Guardar valor' : 'Salvar'}<Icon name="arrow" /></button>
+
+        {sheet.type === 'expense' && sheet.id && <button type="button" onClick={() => deleteExpense(sheet.id!)} className={`${control} text-sm text-red-600 hover:bg-red-50`}>Excluir compra</button>}
+        {sheet.type === 'card' && sheet.id && <button type="button" onClick={() => deleteCard(sheet.id!)} className={`${control} text-sm text-red-600 hover:bg-red-50`}>Excluir cartão</button>}
+        {sheet.type === 'editGoal' && sheet.id && <button type="button" onClick={() => deleteGoal(sheet.id!)} className={`${control} text-sm text-red-600 hover:bg-red-50`}>Excluir meta</button>}
+        {sheet.type === 'account' && <button type="button" onClick={() => setSheet({ type: 'logout' })} className={`${control} border border-[#E5E3F0] text-sm text-[#645E78]`}>Sair da conta</button>}
+      </form>}
+    </SheetDialog>}
+  </div>;
 }
