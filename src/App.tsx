@@ -2312,25 +2312,31 @@ export default function App() {
               </section>
             </div>
 
-            <button
+                        <button
               onClick={() => changeView('assistant')}
               className={`${tileControl} group mt-8 flex w-full items-center justify-between gap-3 overflow-hidden border border-[#E5E3F0] bg-white p-4 text-left text-[#181424] hover:border-[#5B21B6] md:p-6`}
             >
-              <div>
-                <p className="font-mono text-xs tracking-[.2em] text-[#5B21B6]">
-                  ASSISTENTE ESKGO
-                </p>
-                <p className="mt-1 text-lg font-medium">
-                  Mais clareza para a próxima conquista.
-                </p>
-                <p className="text-sm text-[#645E78]">
-                  Converse sobre seus registros e seus planos.
-                </p>
-              </div>
-              <Icon
-                name="arrow"
-                className="text-[#5B21B6] transition-transform group-hover:translate-x-1"
-              />
+              <span className="flex min-w-0 items-center gap-3 md:gap-5">
+                <Mascot
+                  src="/assets/mascot-assistant.png"
+                  alt="Gato Eskgo com uma lâmpada"
+                  className="h-24 w-24 shrink-0 object-contain md:h-32 md:w-32"
+                />
+                <span className="min-w-0">
+                  <span className="block font-mono text-xs tracking-[.2em] text-[#5B21B6]">
+                    ASSISTENTE ESKGO
+                  </span>
+                  <span className="mt-1 block text-lg font-medium tracking-tight md:text-xl">
+                    Mais clareza para a próxima conquista.
+                  </span>
+                  <span className="mt-1 block text-sm text-[#645E78]">
+                    Converse sobre seus registros e seus planos.
+                  </span>
+                </span>
+              </span>
+              <span className="grid h-11 w-11 shrink-0 place-items-center self-center rounded-full bg-[#EDE9FE] text-[#5B21B6] transition-colors group-hover:bg-[#5B21B6] group-hover:text-white">
+                <Icon name="arrow" className="!h-5 !w-5" />
+              </span>
             </button>
           </>
         )}
