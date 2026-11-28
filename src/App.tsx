@@ -200,8 +200,6 @@ E-mail<input className={accessInput} type="email" value={email} onChange={e => s
 Senha<input className={accessInput} type="password" value={password} onChange={e => setPassword(e.target.value)} placeholder="Mínimo 6 caracteres" minLength={6} autoComplete={signup ? 'new-password' : 'current-password'} />
 <button disabled={loading} className={${control} mt-2 flex items-center justify-center gap-3 bg-[#5B21B6] px-5 py-4 font-medium text-white hover:bg-[#4C1D95] focus-visible:ring-[#5B21B6] disabled:opacity-60} type="submit">{loading ? 'Aguarde...' : signup ? 'Criar conta e entrar' : 'Entrar'}
 
-
-
 ;
 }
 const demoPurchases = [
