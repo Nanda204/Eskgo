@@ -76,7 +76,7 @@ A interface do **eskgo.** foi projetada para funcionar perfeitamente tanto no ce
 
 <img width="6000" height="4171" alt="capa " src="https://github.com/user-attachments/assets/7598a258-446c-4f13-914c-63ddf0f14ece" />
 
-Como mostrado no mockup acima, a experiência reúne:
+Eskgo reúne:
 
 ✅ **Identidade Visual Própria:** Paleta em roxo profundo, lavanda e verde-limão com tipografia limpa e mascote 3D exclusivo.
 
