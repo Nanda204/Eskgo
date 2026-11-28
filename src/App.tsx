@@ -399,7 +399,7 @@ function ChatAvatar({ name }: { name?: string }) {
       }`}
       aria-label={name ? `Avatar de ${name}` : 'Avatar do Assistente Eskgo'}
     >
-      {name ? name.slice(0, 1).toUpperCase() : <Mascot src="/assets/mascot-assistant.png" alt="Rosto do gato Eskgo" className="h-full w-full scale-125 object-cover object-top" />}
+      {name ? name.slice(0, 1).toUpperCase() : <Mascot src="/assets/mascot-face.png" alt="Rosto do gato Eskgo" className="h-full w-full object-cover object-top" />}
     </span>
   );
 }
