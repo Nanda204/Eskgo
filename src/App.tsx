@@ -2370,7 +2370,7 @@ export default function App() {
 
       {/* RODAPÉ DESKTOP */}
       <footer className="hidden border-t border-[#E5E3F0] py-6 text-center text-xs text-[#645E78] md:block">
-        Seu assistente financeiro para grandes conquistas. · Seus dados protegidos na nuvem
+        Seu assistente financeiro para grandes conquistas · Seus dados protegidos na nuvem
       </footer>
 
       {/* NAVEGAÇÃO MOBILE INFERIOR */}
