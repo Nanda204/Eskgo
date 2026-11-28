@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { supabase } from './supabase';
 
-// ============================================================================
-// 1. TIPOS E INTERFACES
-// ============================================================================
+// ==========================================
+// TIPOS E CONSTANTES
+// ==========================================
 
 type View = 'home' | 'cards' | 'goals' | 'invoice' | 'assistant';
 
@@ -50,10 +50,6 @@ type Sheet = {
   category?: string;
 } | null;
 
-// ============================================================================
-// 2. CONSTANTES E HELPERS
-// ============================================================================
-
 const money = (n: number) =>
   n.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 
@@ -69,6 +65,7 @@ const incomes = [{ date: today(), amount: 6000, name: 'Salário de referência' 
 
 const categories = ['Moradia', 'Alimentação', 'Transporte', 'Lazer', 'Assinaturas'];
 const colors = ['#BF9DF5', '#F2BC70', '#78CFE0', '#F39DBA', '#C4DB8A'];
+const defaultCategoryBudgets = [1400, 800, 400, 400, 200];
 
 const emptyData: Data = {
   expenses: [],
@@ -81,53 +78,15 @@ const emptyData: Data = {
   hidden: false,
 };
 
-const demoPurchases = [
-  { name: 'Mercado da semana', amount: 186.9, category: 'Alimentação' },
-  { name: 'Spotify', amount: 21.9, category: 'Assinaturas' },
-  { name: 'Uber · volta para casa', amount: 35.2, category: 'Transporte' },
-  { name: 'Restaurante', amount: 76, category: 'Alimentação' },
-];
-
-const introSlides = [
-  {
-    title: 'Seu dinheiro, sem mistério.',
-    description:
-      'Registre seus gastos em segundos e tenha clareza total de para onde vai cada centavo.',
-    image: '/assets/mascot-wave.png',
-    alt: 'Mascote gato Eskgo acenando',
-    wave: 'M0 0C110 80 260 45 402 105V430H0Z',
-  },
-  {
-    title: 'Cartões sob controle.',
-    description:
-      'Acompanhe o limite usado e o valor da fatura sem sustos no fim do mês.',
-    image: '/assets/mascot-card.png',
-    alt: 'Mascote gato Eskgo segurando um cartão',
-    wave: 'M0 105Q201 -5 402 115V430H0Z',
-  },
-  {
-    title: 'Realize suas metas.',
-    description:
-      'Defina objetivos claros, acompanhe seu progresso e faça seu dinheiro render mais.',
-    image: '/assets/mascot-goal.png',
-    alt: 'Mascote gato Eskgo com um troféu de metas',
-    wave: 'M0 115C145 65 275 105 402 0V430H0Z',
-  },
-];
-
-// ============================================================================
-// 3. TOKENS DE ESTILO (TAILWIND)
-// ============================================================================
-
 const control =
   'min-h-11 rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#5B21B6] cursor-pointer';
 const tileControl = control.replace('rounded-full', 'rounded-2xl');
 const input =
   'w-full min-h-12 rounded-2xl border border-[#E5E3F0] bg-[#F4F3F8] px-4 text-base text-[#181424] outline-none focus:ring-2 focus:ring-[#5B21B6]';
 
-// ============================================================================
-// 4. ÍCONES E COMPONENTES DE UI REUTILIZÁVEIS
-// ============================================================================
+// ==========================================
+// ÍCONES E COMPONENTES BASE DE UI
+// ==========================================
 
 const paths: Record<string, ReactNode> = {
   plus: <path d="M12 5v14M5 12h14" />,
@@ -215,7 +174,11 @@ const paths: Record<string, ReactNode> = {
       <path d="M4 21v-2a8 8 0 0 1 16 0v2" />
     </>
   ),
-  edit: <path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z" />,
+  edit: (
+    <>
+      <path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z" />
+    </>
+  ),
 };
 
 function Icon({
@@ -246,7 +209,7 @@ function Icon({
 function Field({ label, children }: { label: string; children: ReactNode }) {
   return (
     <label className="grid gap-2 text-sm text-[#645E78]">
-      <span>{label}</span>
+      {label}
       {children}
     </label>
   );
@@ -270,7 +233,6 @@ function SheetDialog({
       Array.from(el.querySelectorAll<HTMLElement>('button,input,select')).filter(
         (x) => !x.hasAttribute('disabled')
       );
-
     items()[0]?.focus();
 
     const key = (e: KeyboardEvent) => {
@@ -303,7 +265,7 @@ function SheetDialog({
 
   return (
     <div
-      className="fixed inset-0 z-[70] flex items-end justify-center bg-black/75 p-0 backdrop-blur-sm md:items-center md:p-6"
+      className="fixed inset-0 z-50 flex items-end justify-center bg-black/75 p-0 backdrop-blur-sm md:items-center md:p-6"
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) close();
       }}
@@ -328,6 +290,41 @@ function SheetDialog({
           </button>
         </div>
         {children}
+      </div>
+    </div>
+  );
+}
+
+function WalletCard({ card, compact = false }: { card: Card; compact?: boolean }) {
+  const salary = /sal[aá]rio/i.test(card.name);
+  const travel = /viagem/i.test(card.name);
+
+  const appearance = travel
+    ? 'border-[#181424] bg-[#181424] text-[#A3E635]'
+    : salary
+      ? 'border-[#7C3AED] bg-[linear-gradient(115deg,#5B21B6,#7C3AED)] text-white'
+      : 'border-[#E5E3F0] bg-[linear-gradient(115deg,#D8CCFA_0%,#E8DAFA_50%,#BF9DF5_100%)] text-[#181424]';
+
+  return (
+    <div
+      className={`relative flex flex-col justify-between overflow-hidden rounded-[26px] border p-6 ${appearance} ${
+        compact ? 'h-44' : 'h-56 md:h-64'
+      }`}
+    >
+      <div className="relative z-10 flex items-center justify-between">
+        <Logo light={salary || travel} className="h-8 w-24" />
+        <span className="text-sm">{card.name}</span>
+      </div>
+      <div className="pointer-events-none absolute -right-8 top-10 h-52 w-52 rounded-full border border-current/15" />
+      <div className="pointer-events-none absolute -right-1 top-16 h-40 w-40 rounded-full border border-current/15" />
+      <div className="relative">
+        <div className="mb-3 h-7 w-9 rounded-md border border-current/40 bg-white/10">
+          <div className="mt-3 border-t border-current/40" />
+        </div>
+        <div className="flex items-end justify-between">
+          <span className="font-mono text-base tracking-[.15em]">•••• {card.last}</span>
+          <span className="text-xl font-bold italic">visa</span>
+        </div>
       </div>
     </div>
   );
@@ -360,7 +357,15 @@ function Logo({ className = '', light = false }: { className?: string; light?: b
   );
 }
 
-function Mascot({ src, alt, className = '' }: { src: string; alt: string; className?: string }) {
+function Mascot({
+  src,
+  alt,
+  className = '',
+}: {
+  src: string;
+  alt: string;
+  className?: string;
+}) {
   const [failed, setFailed] = useState(false);
 
   return failed ? (
@@ -384,43 +389,6 @@ function Mascot({ src, alt, className = '' }: { src: string; alt: string; classN
   );
 }
 
-function WalletCard({ card, compact = false }: { card: Card; compact?: boolean }) {
-  const salary = /sal[aá]rio/i.test(card.name);
-  const travel = /viagem/i.test(card.name);
-
-  const appearance = travel
-    ? 'border-[#181424] bg-[#181424] text-[#A3E635]'
-    : salary
-    ? 'border-[#7C3AED] bg-[linear-gradient(115deg,#5B21B6,#7C3AED)] text-white'
-    : 'border-[#E5E3F0] bg-[linear-gradient(115deg,#D8CCFA_0%,#E8DAFA_50%,#BF9DF5_100%)] text-[#181424]';
-
-  return (
-    <div
-      className={`relative flex flex-col justify-between overflow-hidden rounded-[26px] border p-6 ${appearance} ${
-        compact ? 'h-44' : 'h-56 md:h-64'
-      }`}
-    >
-      <div className="relative z-10 flex items-center justify-between">
-        <Logo light={salary || travel} className="h-8 w-24" />
-        <span className="text-sm">{card.name}</span>
-      </div>
-
-      <div className="pointer-events-none absolute -right-8 top-10 h-52 w-52 rounded-full border border-current/15" />
-      <div className="pointer-events-none absolute -right-1 top-16 h-40 w-40 rounded-full border border-current/15" />
-
-      <div className="relative">
-        <div className="mb-3 h-7 w-9 rounded-md border border-current/40 bg-white/10">
-          <div className="mt-3 border-t border-current/40" />
-        </div>
-        <div className="flex items-end justify-between">
-          <span className="font-mono text-base tracking-[.15em]">•••• {card.last}</span>
-          <span className="text-xl font-bold italic">visa</span>
-        </div>
-      </div>
-    </div>
-  );
-}
-
 function ChatAvatar({ name }: { name?: string }) {
   return (
     <span
@@ -436,9 +404,36 @@ function ChatAvatar({ name }: { name?: string }) {
   );
 }
 
-// ============================================================================
-// 5. TELAS SECUNDÁRIAS (ONBOARDING, LOGIN, FATURA, ASSISTENTE)
-// ============================================================================
+// ==========================================
+// ONBOARDING E AUTENTICAÇÃO
+// ==========================================
+
+const introSlides = [
+  {
+    title: 'Seu dinheiro, sem mistério.',
+    description:
+      'Registre seus gastos em segundos e tenha clareza total de para onde vai cada centavo.',
+    image: '/assets/mascot-wave.png',
+    alt: 'Mascote gato Eskgo acenando',
+    wave: 'M0 0C110 80 260 45 402 105V430H0Z',
+  },
+  {
+    title: 'Cartões sob controle.',
+    description:
+      'Acompanhe o limite usado e o valor da fatura sem sustos no fim do mês.',
+    image: '/assets/mascot-card.png',
+    alt: 'Mascote gato Eskgo segurando um cartão',
+    wave: 'M0 105Q201 -5 402 115V430H0Z',
+  },
+  {
+    title: 'Realize suas metas.',
+    description:
+      'Defina objetivos claros, acompanhe seu progresso e faça seu dinheiro render mais.',
+    image: '/assets/mascot-goal.png',
+    alt: 'Mascote gato Eskgo com um troféu de metas',
+    wave: 'M0 115C145 65 275 105 402 0V430H0Z',
+  },
+];
 
 function Introduction({ finish }: { finish: () => void }) {
   const [step, setStep] = useState(-1);
@@ -468,28 +463,56 @@ function Introduction({ finish }: { finish: () => void }) {
   const slide = introSlides[step];
 
   return (
-    <main className="relative flex min-h-dvh flex-col justify-between bg-[#F4F3F8] lg:grid lg:grid-cols-2">
-      <button
-        onClick={finish}
-        className={`${control} absolute right-5 top-4 z-20 px-3 text-sm font-semibold text-[#62596F] focus-visible:ring-[#5B21B6] lg:right-10 lg:top-8 lg:text-white lg:focus-visible:ring-white`}
+    <main className="grid min-h-screen min-h-dvh place-items-center overflow-x-hidden bg-[#F4F3F8] font-sans md:p-6 lg:p-0">
+      <section
+        aria-roledescription="carrossel"
+        aria-label="Conheça o Eskgo"
+        className="relative isolate flex min-h-[min(874px,100dvh)] w-full max-w-[420px] flex-col overflow-hidden bg-[#F4F3F8] md:min-h-[min(874px,calc(100dvh-48px))] md:rounded-[28px] lg:min-h-screen lg:min-h-dvh lg:max-w-none lg:flex-row lg:rounded-none"
       >
-        PULAR
-      </button>
+        <button
+          onClick={finish}
+          className={`${control} absolute right-5 top-4 z-20 px-3 text-sm font-semibold text-[#62596F] focus-visible:ring-[#5B21B6] lg:right-10 lg:top-8 lg:text-white lg:focus-visible:ring-white`}
+        >
+          PULAR
+        </button>
 
-      <div className="flex flex-1 flex-col items-center justify-center p-8">
-        <Mascot src={slide.image} alt={slide.alt} className="h-64 w-auto object-contain lg:h-80" />
-      </div>
-
-      <div className="relative flex flex-col justify-between rounded-t-[36px] bg-[#5B21B6] p-8 text-white lg:rounded-none lg:p-16">
-        <div className="mt-6">
-          <h1 ref={heading} tabIndex={-1} className="text-3xl font-semibold tracking-tight outline-none lg:text-4xl">
-            {slide.title}
-          </h1>
-          <p className="mt-4 text-base text-white/80 lg:text-lg">{slide.description}</p>
+        <div className="relative flex h-[52dvh] min-h-[330px] max-h-[455px] shrink-0 items-end justify-center lg:h-auto lg:min-h-screen lg:w-1/2 lg:max-h-none lg:items-center lg:bg-white lg:p-10">
+          <Mascot
+            key={slide.image}
+            src={slide.image}
+            alt={slide.alt}
+            className="h-full max-h-[425px] w-full object-contain pt-12 lg:h-[min(78dvh,900px)] lg:max-h-none lg:max-w-[800px] lg:pt-0"
+          />
         </div>
 
-        <div className="flex items-center justify-between">
-          <span className="text-sm text-white/70">Slide {step + 1} de 3</span>
+        <div className="relative flex min-h-[420px] flex-1 flex-col items-center justify-end px-6 pb-7 pt-[132px] text-center text-white lg:w-1/2 lg:justify-center lg:bg-[#5B21B6] lg:px-12 lg:py-28">
+          <svg
+            viewBox="0 0 100 1000"
+            preserveAspectRatio="none"
+            className="pointer-events-none absolute -left-[79px] top-0 hidden h-full w-20 lg:block"
+            aria-hidden="true"
+          >
+            <path d="M100 0C5 150 5 275 50 425S105 755 0 1000H100Z" fill="#5B21B6" />
+          </svg>
+          <svg
+            viewBox="0 0 402 430"
+            preserveAspectRatio="none"
+            className="pointer-events-none absolute inset-0 -z-10 h-full w-full lg:hidden"
+            aria-hidden="true"
+          >
+            <path d={slide.wave} fill="#5B21B6" />
+          </svg>
+
+          <h1
+            ref={heading}
+            tabIndex={-1}
+            className="mb-10 text-[27px] font-bold leading-tight tracking-tight outline-none lg:max-w-xl lg:text-5xl min-[2000px]:text-6xl"
+          >
+            {slide.title}
+          </h1>
+          <p className="max-w-[340px] text-xl font-medium leading-6 text-[#E9D5FF] lg:max-w-lg lg:text-2xl lg:leading-relaxed">
+            {slide.description}
+          </p>
 
           <button
             onClick={() => (step === 2 ? finish() : setStep((s) => s + 1))}
@@ -503,12 +526,13 @@ function Introduction({ finish }: { finish: () => void }) {
               background: `conic-gradient(#A3E635 ${((step + 1) / 3) * 100}%, #A78BCE 0)`,
             }}
           >
-            <span className="grid h-full w-full place-items-center rounded-full bg-[#5B21B6] text-white">
-              <Icon name="arrow" />
+            <span className="grid h-full w-full place-items-center rounded-full bg-white text-[#5B21B6]">
+              <Icon name="back" strokeWidth={2.5} className="!h-6 !w-6 rotate-180" />
             </span>
           </button>
+          <span className="sr-only">Slide {step + 1} de 3</span>
         </div>
-      </div>
+      </section>
     </main>
   );
 }
@@ -565,118 +589,146 @@ function Access() {
   }
 
   return (
-    <main className="grid min-h-dvh bg-[#F4F3F8] lg:grid-cols-2">
-      {/* Lado Esquerdo: Branding */}
-      <section className="hidden flex-col justify-between bg-[#5B21B6] p-14 text-white lg:flex">
-        <Logo light className="h-9 w-28" />
-        <div className="max-w-md space-y-4">
-          <span className="text-xs font-semibold tracking-[.2em] text-[#A3E635]">
+    <main className="min-h-dvh overflow-x-hidden bg-[#F4F3F8] font-sans text-[#1A1425]">
+      <header className="mx-auto flex max-w-[1440px] items-center px-6 py-6 md:px-12 md:py-8">
+        <Logo className="h-10 w-32" />
+      </header>
+
+      <div className="mx-auto grid max-w-[1280px] items-center gap-4 px-6 pb-10 md:px-12 md:py-12 lg:grid-cols-2 lg:gap-24">
+        <section className="hidden lg:block">
+          <p className="mb-5 font-mono text-xs tracking-[.2em] text-[#5B21B6]">
             MENOS RUÍDO. MAIS CLAREZA.
-          </span>
-          <h1 className="text-5xl font-semibold leading-tight tracking-tight">
+          </p>
+          <h1 className="max-w-lg text-5xl font-medium leading-[1.08] tracking-[-.05em]">
             Seu dinheiro.
             <br />
             Seus planos.
             <br />
-            Seu próximo passo.
+            <span className="text-[#5B21B6]">Seu próximo passo.</span>
           </h1>
-          <p className="text-base text-white/80">
+          <p className="mt-5 max-w-sm text-base leading-relaxed text-[#62596F]">
             Seu assistente financeiro para grandes conquistas. Tudo começa com você no controle.
           </p>
-        </div>
-        <span className="text-xs text-white/60">© Eskgo Finanças</span>
-      </section>
-
-      {/* Lado Direito: Formulário */}
-      <section className="flex items-center justify-center p-6 md:p-12">
-        <div className="w-full max-w-md rounded-[32px] border border-[#E5E3F0] bg-white p-6 md:p-10">
-          <div role="tablist" className="mb-8 flex rounded-full bg-[#F4F3F8] p-1">
-            {['Entrar', 'Criar conta'].map((label, i) => (
-              <button
-                key={label}
-                role="tab"
-                type="button"
-                aria-selected={signup === Boolean(i)}
-                onClick={() => {
-                  setSignup(Boolean(i));
-                  setErrorMsg('');
-                }}
-                className={`${control} flex-1 px-4 text-sm font-medium focus-visible:ring-[#5B21B6] ${
-                  signup === Boolean(i) ? 'bg-[#5B21B6] text-white' : 'text-[#62596F]'
-                }`}
-              >
-                {label}
-              </button>
-            ))}
+          <div className="relative mx-auto mt-3 max-w-[390px]">
+            <div className="absolute bottom-[6%] left-[23%] h-5 w-[55%] rounded-[100%] bg-[#302044]/20 blur-xl" />
+            <Mascot
+              src="/assets/mascot-wave.png"
+              alt="Mascote gato Eskgo acenando para você"
+              className="relative w-full object-contain"
+            />
           </div>
+        </section>
 
-          <div className="mb-6">
-            <span className="text-xs font-semibold tracking-widest text-[#5B21B6]">
+        <div className="min-w-0">
+          <Mascot
+            src="/assets/mascot-wave.png"
+            alt="Mascote gato Eskgo acenando para você"
+            className="relative z-10 mx-auto -mb-3 h-36 w-36 object-contain lg:hidden"
+          />
+          <section className="mx-auto w-full max-w-[500px] overflow-hidden rounded-[32px] border border-[#E5E3F0] bg-white p-6 md:p-10">
+            <div
+              className="mb-8 flex rounded-full bg-[#F4F3F8] p-1"
+              role="tablist"
+              aria-label="Acesso"
+            >
+              {['Entrar', 'Criar conta'].map((label, i) => (
+                <button
+                  key={label}
+                  role="tab"
+                  aria-selected={signup === Boolean(i)}
+                  onClick={() => {
+                    setSignup(Boolean(i));
+                    setErrorMsg('');
+                  }}
+                  className={`${control} flex-1 px-4 text-sm focus-visible:ring-[#5B21B6] ${
+                    signup === Boolean(i) ? 'bg-[#5B21B6] text-white' : 'text-[#62596F]'
+                  }`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+
+            <p className="mb-3 font-mono text-xs tracking-widest text-[#5B21B6]">
               BEM-VINDO AO ESKGO
-            </span>
-            <h2 className="mt-1 text-2xl font-semibold text-[#181424]">
+            </p>
+            <h2 className="mb-3 text-3xl tracking-tight">
               {signup ? 'Um novo começo.' : 'Bom ter você de volta.'}
             </h2>
-            <p className="mt-1 text-sm text-[#645E78]">
+            <p className="mb-8 text-sm leading-relaxed text-[#62596F]">
               {signup
                 ? 'Crie espaço para suas próximas conquistas.'
                 : 'Seu dinheiro e seus planos, no mesmo lugar.'}
             </p>
-          </div>
 
-          {errorMsg && (
-            <div className="mb-4 rounded-2xl bg-red-50 p-3 text-sm text-red-600">{errorMsg}</div>
-          )}
-
-          <form onSubmit={handleAuth} className="grid gap-4">
-            {signup && (
-              <Field label="Seu nome">
-                <input
-                  className={accessInput}
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  placeholder="Como podemos te chamar?"
-                  autoComplete="name"
-                />
-              </Field>
+            {errorMsg && (
+              <p role="alert" className="mb-5 rounded-2xl bg-red-50 p-3.5 text-sm text-red-700">
+                {errorMsg}
+              </p>
             )}
 
-            <Field label="E-mail">
-              <input
-                className={accessInput}
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="voce@email.com"
-                autoComplete="email"
-              />
-            </Field>
-
-            <Field label="Senha">
-              <input
-                className={accessInput}
-                type="password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="Mínimo 6 caracteres"
-                minLength={6}
-                autoComplete={signup ? 'new-password' : 'current-password'}
-              />
-            </Field>
-
-            <button
-              disabled={loading}
-              className={`${control} mt-2 flex items-center justify-center gap-3 bg-[#5B21B6] px-5 py-4 font-medium text-white hover:bg-[#4C1D95] focus-visible:ring-[#5B21B6] disabled:opacity-60`}
-              type="submit"
-            >
-              {loading ? 'Aguarde...' : signup ? 'Criar conta e entrar' : 'Entrar'}
-            </button>
-          </form>
+            <form onSubmit={handleAuth} className="grid gap-5">
+              {signup && (
+                <label className="grid gap-2 text-sm text-[#51475F]">
+                  Seu nome
+                  <input
+                    className={accessInput}
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                    placeholder="Como podemos te chamar?"
+                    autoComplete="name"
+                  />
+                </label>
+              )}
+              <label className="grid gap-2 text-sm text-[#51475F]">
+                E-mail
+                <input
+                  className={accessInput}
+                  type="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="voce@email.com"
+                  autoComplete="email"
+                />
+              </label>
+              <label className="grid gap-2 text-sm text-[#51475F]">
+                Senha
+                <input
+                  className={accessInput}
+                  type="password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="Mínimo 6 caracteres"
+                  minLength={6}
+                  autoComplete={signup ? 'new-password' : 'current-password'}
+                />
+              </label>
+              <button
+                disabled={loading}
+                className={`${control} mt-2 flex items-center justify-center gap-3 bg-[#5B21B6] px-5 py-4 font-medium text-white hover:bg-[#4C1D95] focus-visible:ring-[#5B21B6] disabled:opacity-60`}
+                type="submit"
+              >
+                {loading ? 'Aguarde...' : signup ? 'Criar conta e entrar' : 'Entrar'}
+                <Icon name="arrow" />
+              </button>
+            </form>
+          </section>
         </div>
-      </section>
+      </div>
     </main>
   );
 }
+
+// ==========================================
+// MÓDULOS ESKGO PLUS (FATURA E ASSISTENTE)
+// ==========================================
+
+const demoPurchases = [
+  { name: 'Mercado da semana', amount: 186.9, category: 'Alimentação' },
+  { name: 'Spotify', amount: 21.9, category: 'Assinaturas' },
+  { name: 'Uber · volta para casa', amount: 35.2, category: 'Transporte' },
+  { name: 'Restaurante', amount: 76, category: 'Alimentação' },
+];
 
 function Invoice({
   cards,
@@ -721,55 +773,61 @@ function Invoice({
   const total = selected.reduce((sum, i) => sum + demoPurchases[i].amount, 0);
 
   return (
-    <div className="space-y-6">
-      <div className="rounded-[28px] border border-[#E5E3F0] bg-white p-6 md:p-8">
-        <span className="text-xs font-semibold tracking-widest text-[#5B21B6]">ESKGO PLUS</span>
-        <h2 className="mt-1 text-2xl font-semibold">Da fatura à clareza.</h2>
-        <p className="mt-1 text-sm text-[#645E78]">
+    <div className="grid gap-6 lg:grid-cols-[0.9fr_1.1fr]">
+      <section className="rounded-[30px] border border-[#E5E3F0] bg-white p-6 md:p-8">
+        <p className="mb-2 font-mono text-xs tracking-[.2em] text-[#5B21B6]">ESKGO PLUS</p>
+        <h2 className="text-3xl font-medium tracking-tight">
+          Da fatura
+          <br />à clareza.
+        </h2>
+        <p className="mt-3 text-sm leading-relaxed text-[#645E78]">
           Suas compras organizadas em um só lugar. Você revisa e decide o que entra.
         </p>
 
-        {/* Indicador de passos */}
-        <div className="mt-6 grid grid-cols-3 gap-2">
-          {['Escolha PDF ou foto', 'Revise as compras', 'Confirme os lançamentos'].map((s, i) => (
-            <div key={s} className="rounded-2xl bg-[#F4F3F8] p-3 text-xs">
-              <span className="block font-bold text-[#5B21B6]">0{i + 1}</span>
-              <span className="text-[#645E78]">{s}</span>
-            </div>
-          ))}
+        <div className="mt-6 grid gap-3">
+          {['Escolha PDF ou foto', 'Revise as compras', 'Confirme os lançamentos'].map(
+            (s, i) => (
+              <div
+                key={s}
+                className="flex items-center gap-3 rounded-2xl bg-[#F4F3F8] p-3.5 text-sm"
+              >
+                <span className="font-mono text-xs font-semibold text-[#5B21B6]">
+                  0{i + 1}
+                </span>
+                <span>{s}</span>
+              </div>
+            )
+          )}
         </div>
 
-        <p className="mt-4 rounded-2xl bg-[#EDE9FE]/50 p-3 text-xs text-[#5B21B6]">
-          Demonstração de leitura inteligente. Os itens selecionados serão salvos de verdade na sua
-          conta.
+        <p className="mt-6 rounded-2xl bg-[#EDE9FE]/60 p-4 text-xs leading-relaxed text-[#51475F]">
+          Demonstração de leitura inteligente. Os itens selecionados serão salvos de
+          verdade na sua conta.
         </p>
-      </div>
+      </section>
 
-      <div className="rounded-[28px] border border-[#E5E3F0] bg-white p-6 md:p-8">
+      <section className="rounded-[30px] border border-[#E5E3F0] bg-white p-6 md:p-8">
         {stage === 'choose' && (
-          <div className="flex flex-col items-center text-center">
-            <h3 className="text-lg font-medium">Vamos organizar sua fatura?</h3>
-            <p className="mb-6 mt-1 text-sm text-[#645E78]">
+          <div className="flex flex-col items-center justify-center rounded-3xl border border-dashed border-[#D8CCFA] bg-[#FAF9FC] p-6 text-center md:p-10">
+            <h3 className="text-xl font-medium">Vamos organizar sua fatura?</h3>
+            <p className="mb-6 mt-2 text-sm text-[#645E78]">
               Selecione um arquivo para testar o fluxo.
             </p>
-
-            <label className="flex w-full cursor-pointer flex-col items-center rounded-2xl border-2 border-dashed border-[#E5E3F0] bg-[#FAF9FC] p-6 hover:border-[#5B21B6]">
-              <Icon name="file" className="mb-2 text-[#5B21B6]" />
-              <span className="text-sm font-medium text-[#181424]">Escolher PDF ou foto</span>
-              <span className="mb-4 mt-1 text-xs text-[#645E78]">
-                PDF, JPG, PNG ou WebP · até 10 MB
-              </span>
-              <input
-                aria-label="Selecionar fatura"
-                className="w-full max-w-64 text-sm file:mr-3 file:rounded-full file:border-0 file:bg-[#D8CCFA] file:p-3 file:text-[#181424]"
-                type="file"
-                accept=".pdf,.jpg,.jpeg,.png,.webp"
-                onChange={(e) => {
-                  if (e.target.files?.[0]) start(e.target.files[0]);
-                }}
-              />
+            <label className="mb-2 text-sm font-medium text-[#5B21B6]">
+              Escolher PDF ou foto
             </label>
-
+            <p className="mb-4 text-xs text-[#645E78]">
+              PDF, JPG, PNG ou WebP · até 10 MB
+            </p>
+            <input
+              aria-label="Selecionar fatura"
+              className="w-full max-w-64 text-sm file:mr-3 file:rounded-full file:border-0 file:bg-[#D8CCFA] file:p-3 file:text-[#181424]"
+              type="file"
+              accept=".pdf,.jpg,.jpeg,.png,.webp"
+              onChange={(e) => {
+                if (e.target.files?.[0]) start(e.target.files[0]);
+              }}
+            />
             <button
               onClick={() => start()}
               className={`${control} mt-6 w-full bg-[#5B21B6] px-5 py-3 text-white`}
@@ -779,19 +837,23 @@ function Invoice({
           </div>
         )}
 
-        {error && <p className="mt-4 text-center text-sm text-red-600">{error}</p>}
+        {error && (
+          <p role="alert" className="mt-4 rounded-2xl bg-red-50 p-3 text-sm text-red-700">
+            {error}
+          </p>
+        )}
 
         {stage === 'reading' && (
-          <div className="flex flex-col items-center py-6 text-center">
-            <h3 className="text-lg font-medium">Lendo sua fatura</h3>
-            <p className="mt-1 text-sm text-[#645E78]">{filename}</p>
-            <div className="my-5 h-2.5 w-full overflow-hidden rounded-full bg-[#F4F3F8]">
+          <div className="py-10 text-center">
+            <h3 className="text-xl font-medium">Lendo sua fatura</h3>
+            <p className="mt-1 font-mono text-xs text-[#645E78]">{filename}</p>
+            <div className="mx-auto my-6 h-2 max-w-xs overflow-hidden rounded-full bg-[#E5E3F0]">
               <div
                 className="h-full bg-[#5B21B6] transition-all"
                 style={{ width: `${progress}%` }}
               />
             </div>
-            <p className="text-xs text-[#645E78]">Extraindo compras da fatura…</p>
+            <p className="text-sm text-[#645E78]">Extraindo compras da fatura…</p>
             <button
               onClick={() => setStage('choose')}
               className={`${control} mt-5 px-5 text-sm text-[#645E78]`}
@@ -802,67 +864,69 @@ function Invoice({
         )}
 
         {stage === 'review' && (
-          <div className="space-y-5">
-            <div>
-              <h3 className="text-lg font-medium">
-                Encontramos {demoPurchases.length} compras
-              </h3>
-              <p className="text-sm text-[#645E78]">
-                Selecione o que deseja salvar no banco de dados.
-              </p>
+          <div>
+            <h3 className="text-xl font-medium">
+              Encontramos {demoPurchases.length} compras
+            </h3>
+            <p className="mb-5 mt-1 text-sm text-[#645E78]">
+              Selecione o que deseja salvar no banco de dados.
+            </p>
+
+            <div className="mb-5">
+              <Field label="Vincular compras a">
+                <select
+                  className={input}
+                  value={cardName}
+                  onChange={(e) => setCardName(e.target.value)}
+                >
+                  {['Pix / dinheiro', ...cards.map((c) => c.name)].map((c) => (
+                    <option key={c} value={c}>
+                      {c}
+                    </option>
+                  ))}
+                </select>
+              </Field>
             </div>
 
-            <Field label="Vincular ao cartão ou forma de pagamento">
-              <select
-                className={input}
-                value={cardName}
-                onChange={(e) => setCardName(e.target.value)}
-              >
-                {['Pix / dinheiro', ...cards.map((c) => c.name)].map((c) => (
-                  <option key={c} value={c}>
-                    {c}
-                  </option>
-                ))}
-              </select>
-            </Field>
-
-            <div className="divide-y divide-[#E5E3F0]">
+            <div className="divide-y divide-[#E5E3F0] border-y border-[#E5E3F0]">
               {demoPurchases.map((p, i) => (
                 <label
                   key={i}
-                  className="flex cursor-pointer items-center justify-between gap-3 py-3"
+                  className="flex cursor-pointer items-center gap-3 py-3.5 text-sm"
                 >
-                  <div className="flex items-center gap-3">
-                    <input
-                      type="checkbox"
-                      className="h-5 w-5 accent-[#5B21B6]"
-                      checked={selected.includes(i)}
-                      onChange={() =>
-                        setSelected((s) =>
-                          s.includes(i) ? s.filter((n) => n !== i) : [...s, i]
-                        )
-                      }
-                    />
-                    <div>
-                      <span className="block text-sm font-medium">{p.name}</span>
-                      <span className="text-xs text-[#645E78]">{p.category}</span>
-                    </div>
-                  </div>
-                  <span className="text-sm font-semibold">{money(p.amount)}</span>
+                  <input
+                    type="checkbox"
+                    className="h-5 w-5 accent-[#5B21B6]"
+                    checked={selected.includes(i)}
+                    onChange={() =>
+                      setSelected((s) =>
+                        s.includes(i) ? s.filter((n) => n !== i) : [...s, i]
+                      )
+                    }
+                  />
+                  <span className="min-w-0 flex-1">
+                    <span className="block font-medium">{p.name}</span>
+                    <span className="text-xs text-[#645E78]">{p.category}</span>
+                  </span>
+                  <span className="font-medium">{money(p.amount)}</span>
                 </label>
               ))}
             </div>
 
-            <div className="flex items-center justify-between rounded-2xl bg-[#F4F3F8] p-4">
-              <span className="text-sm text-[#645E78]">{selected.length} selecionadas</span>
-              <span className="text-lg font-semibold">{money(total)}</span>
+            <div className="my-5 flex items-center justify-between text-sm">
+              <span className="text-[#645E78]">{selected.length} selecionadas</span>
+              <span className="text-lg font-medium">{money(total)}</span>
             </div>
 
             <button
               disabled={!selected.length}
               onClick={async () => {
                 await confirm(
-                  selected.map((i) => ({ ...demoPurchases[i], date: today(), card: cardName }))
+                  selected.map((i) => ({
+                    ...demoPurchases[i],
+                    date: today(),
+                    card: cardName,
+                  }))
                 );
                 setStage('done');
               }}
@@ -870,7 +934,6 @@ function Invoice({
             >
               Confirmar e salvar compras
             </button>
-
             <button
               onClick={() => setStage('choose')}
               className={`${control} mt-3 w-full text-sm text-[#645E78]`}
@@ -881,23 +944,23 @@ function Invoice({
         )}
 
         {stage === 'done' && (
-          <div className="flex flex-col items-center py-6 text-center">
-            <div className="mb-3 grid h-12 w-12 place-items-center rounded-full bg-[#A3E635] text-[#181424]">
+          <div className="py-8 text-center">
+            <div className="mx-auto mb-4 grid h-12 w-12 place-items-center rounded-full bg-[#A3E635]/30 text-[#181424]">
               <Icon name="check" />
             </div>
-            <h3 className="text-lg font-medium">Tudo no seu lugar.</h3>
-            <p className="mt-1 text-sm text-[#645E78]">
+            <h3 className="text-xl font-medium">Tudo no seu lugar.</h3>
+            <p className="mt-2 text-sm text-[#645E78]">
               {selected.length} compras salvas na sua conta no Supabase.
             </p>
             <button
               onClick={() => setStage('choose')}
-              className={`${control} mt-4 w-full bg-[#D8CCFA] px-5 py-3 text-[#181424]`}
+              className={`${control} mt-6 w-full bg-[#D8CCFA] px-5 py-3 text-[#181424]`}
             >
               Testar outra fatura
             </button>
           </div>
         )}
-      </div>
+      </section>
     </div>
   );
 }
@@ -933,29 +996,34 @@ function Assistant({ data }: { data: Data }) {
               Math.max(goal.target - goal.saved, 0)
             )}. Separando ${money(food * 0.2 || 150)} por mês, você acelera essa conquista.`
           : /assinatura/i.test(pending)
-          ? `Suas assinaturas registradas somam ${money(
-              subscriptions
-            )} no período. Revendo metade desse valor, você liberaria ${money(
-              subscriptions / 2
-            )} por mês.`
-          : /delivery|alimenta/i.test(pending)
-          ? `Você registrou ${money(
-              food
-            )} em Alimentação. Reduzir 20% dessa categoria representaria ${money(
-              food * 0.2
-            )} extras para seus planos.`
-          : `Seus gastos registrados somam ${money(total)}. O teto é ${money(data.budget)}: ${
-              total <= data.budget
-                ? `restam ${money(data.budget - total)}`
-                : `você ultrapassou em ${money(total - data.budget)}`
-            }.`;
+            ? `Suas assinaturas registradas somam ${money(
+                subscriptions
+              )} no período. Revendo metade desse valor, você liberaria ${money(
+                subscriptions / 2
+              )} por mês.`
+            : /delivery|alimenta/i.test(pending)
+              ? `Você registrou ${money(
+                  food
+                )} em Alimentação. Reduzir 20% dessa categoria representaria ${money(
+                  food * 0.2
+                )} extras para seus planos.`
+              : `Seus gastos registrados somam ${money(total)}. O teto é ${money(
+                  data.budget
+                )}: ${
+                  total <= data.budget
+                    ? `restam ${money(data.budget - total)}`
+                    : `você ultrapassou em ${money(total - data.budget)}`
+                }.`;
 
       setMessages((m) => [
         ...m,
         {
           role: 'assistant',
           text,
-          time: new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }),
+          time: new Date().toLocaleTimeString('pt-BR', {
+            hour: '2-digit',
+            minute: '2-digit',
+          }),
         },
       ]);
       setPending('');
@@ -971,7 +1039,10 @@ function Assistant({ data }: { data: Data }) {
       {
         role: 'user',
         text: text.trim(),
-        time: new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }),
+        time: new Date().toLocaleTimeString('pt-BR', {
+          hour: '2-digit',
+          minute: '2-digit',
+        }),
       },
     ]);
     setPending(text.trim());
@@ -979,22 +1050,18 @@ function Assistant({ data }: { data: Data }) {
   }
 
   return (
-    <div className="flex flex-col rounded-[28px] border border-[#E5E3F0] bg-white p-6 md:p-8">
+    <div className="mx-auto max-w-3xl rounded-[30px] border border-[#E5E3F0] bg-white p-6 md:p-8">
       <div className="mb-6 border-b border-[#E5E3F0] pb-4">
-        <span className="text-xs font-semibold tracking-widest text-[#5B21B6]">
-          ASSISTENTE ESKGO
-        </span>
+        <p className="font-mono text-xs tracking-[.2em] text-[#5B21B6]">ASSISTENTE ESKGO</p>
         <p className="mt-1 text-sm text-[#645E78]">
           Análise inteligente com base nos seus registros reais.
         </p>
       </div>
 
-      <div className="mb-6 flex min-h-[260px] flex-col gap-4">
+      <div className="mb-6 grid min-h-[260px] max-h-[420px] gap-4 overflow-y-auto pr-1">
         {!messages.length && (
-          <div className="my-auto rounded-2xl bg-[#F4F3F8] p-5 text-center">
-            <h3 className="font-medium text-[#181424]">
-              Seu próximo passo começa com uma boa pergunta.
-            </h3>
+          <div className="my-auto rounded-3xl bg-[#F4F3F8] p-6 text-center">
+            <p className="font-medium">Seu próximo passo começa com uma boa pergunta.</p>
             <p className="mt-1 text-sm text-[#645E78]">
               Pergunte sobre o mês, alimentação, assinaturas ou suas metas cadastradas.
             </p>
@@ -1004,7 +1071,9 @@ function Assistant({ data }: { data: Data }) {
         {messages.map((m, i) => (
           <div
             key={i}
-            className={`flex items-start gap-2.5 ${m.role === 'user' ? 'flex-row-reverse' : ''}`}
+            className={`flex items-start gap-2.5 ${
+              m.role === 'user' ? 'flex-row-reverse' : ''
+            }`}
           >
             <ChatAvatar name={m.role === 'user' ? data.name : undefined} />
             <div
@@ -1023,12 +1092,11 @@ function Assistant({ data }: { data: Data }) {
         ))}
 
         {pending && (
-          <p className="text-xs italic text-[#645E78]">Organizando seus números…</p>
+          <p className="text-sm text-[#645E78]">Organizando seus números…</p>
         )}
         <div ref={end} />
       </div>
 
-      {/* Sugestões rápidas */}
       <div className="mb-4 flex flex-wrap gap-2">
         {[
           'Como está meu mês?',
@@ -1039,7 +1107,7 @@ function Assistant({ data }: { data: Data }) {
             key={q}
             disabled={Boolean(pending)}
             onClick={() => send(q)}
-            className={`${control} border border-[#E5E3F0] px-4 py-2 text-sm text-[#645E78] hover:bg-[#F4F3F8] disabled:cursor-wait`}
+            className={`${control} border border-[#E5E3F0] px-4 py-2 text-sm text-[#645E78] disabled:cursor-wait`}
           >
             {q}
           </button>
@@ -1073,61 +1141,58 @@ function Assistant({ data }: { data: Data }) {
   );
 }
 
-// ============================================================================
-// 6. APLICAÇÃO PRINCIPAL (APP)
-// ============================================================================
+// ==========================================
+// APLICAÇÃO PRINCIPAL
+// ==========================================
 
 export default function App() {
-  // --- Estados de Autenticação e Dados ---
   const [userId, setUserId] = useState<string | null>(null);
   const [authReady, setAuthReady] = useState(false);
   const [loadingData, setLoadingData] = useState(false);
   const [data, setData] = useState<Data>(emptyData);
-
-  // --- Estados de Navegação e Interface ---
   const [view, setView] = useState<View>('home');
   const [sheet, setSheet] = useState<Sheet>(null);
   const [toast, setToast] = useState('');
   const [all, setAll] = useState(false);
   const [activeCard, setActiveCard] = useState(0);
-  const [showIntro, setShowIntro] = useState(() => !localStorage.getItem('eskgo-intro-seen'));
+  const [showIntro, setShowIntro] = useState(true);
   const [selectedMonth, setSelectedMonth] = useState(() => today().slice(0, 7));
   const [showCashflow, setShowCashflow] = useState(false);
 
-  // --- 6.1. Monitora Sessão do Usuário no Supabase ---
+  // Autenticação e Sessão
   useEffect(() => {
     supabase.auth.getSession().then(({ data: { session } }) => {
       setUserId(session?.user?.id ?? null);
       setAuthReady(true);
     });
-
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((_event, session) => {
       setUserId(session?.user?.id ?? null);
     });
-
     return () => subscription.unsubscribe();
   }, []);
 
-  // --- 6.2. Carrega Dados Reais do Usuário Autenticado (READ) ---
+  // Carregamento de dados do Supabase
   async function loadUserData(uid: string) {
     setLoadingData(true);
     try {
-      const [{ data: userResp }, txRes, cardsRes, goalsRes, settingsRes] = await Promise.all([
-        supabase.auth.getUser(),
-        supabase
-          .from('transactions')
-          .select('*')
-          .order('date', { ascending: false })
-          .order('created_at', { ascending: false }),
-        supabase.from('cards').select('*').order('created_at', { ascending: true }),
-        supabase.from('goals').select('*').order('created_at', { ascending: true }),
-        supabase.from('user_settings').select('*').eq('user_id', uid).maybeSingle(),
-      ]);
+      const [{ data: userResp }, txRes, cardsRes, goalsRes, settingsRes] =
+        await Promise.all([
+          supabase.auth.getUser(),
+          supabase
+            .from('transactions')
+            .select('*')
+            .order('date', { ascending: false })
+            .order('created_at', { ascending: false }),
+          supabase.from('cards').select('*').order('created_at', { ascending: true }),
+          supabase.from('goals').select('*').order('created_at', { ascending: true }),
+          supabase.from('user_settings').select('*').eq('user_id', uid).maybeSingle(),
+        ]);
 
       const u = userResp?.user;
-      const fullName = u?.user_metadata?.full_name || u?.email?.split('@')[0] || 'Usuário';
+      const fullName =
+        u?.user_metadata?.full_name || u?.email?.split('@')[0] || 'Usuário';
 
       const mappedExpenses: Expense[] = (txRes.data || []).map((t: any) => ({
         id: t.id,
@@ -1184,7 +1249,7 @@ export default function App() {
     }
   }, [toast]);
 
-  // --- 6.3. Cálculos Derivados (Mês, Saldo, Categorias, Cartões e Metas) ---
+  // Cálculos Derivados
   const monthExpenses = data.expenses
     .filter((e) => e.date.startsWith(selectedMonth))
     .sort((a, b) => b.date.localeCompare(a.date));
@@ -1198,7 +1263,7 @@ export default function App() {
     ...new Set([
       today().slice(0, 7),
       ...data.expenses.map((e) => e.date.slice(0, 7)),
-      ...[0, 1, 2].map((i) => {
+      ...[0, 1, 2, 3, 4, 5].map((i) => {
         const d = new Date();
         d.setDate(1);
         d.setMonth(d.getMonth() - i);
@@ -1219,17 +1284,25 @@ export default function App() {
     .filter((e) => e.date.startsWith(previousMonth))
     .reduce((sum, e) => sum + e.amount, 0);
 
-  const difference = previousTotal ? Math.round((total / previousTotal - 1) * 100) : null;
+  const difference = previousTotal
+    ? Math.round((total / previousTotal - 1) * 100)
+    : null;
 
   const totalSaved = data.goals.reduce((a, g) => a + g.saved, 0);
-  const balance = 6000 - data.expenses.reduce((sum, e) => sum + e.amount, 0) - totalSaved;
+  const balance =
+    6000 - data.expenses.reduce((sum, e) => sum + e.amount, 0) - totalSaved;
 
   const sums = categories.map((category) =>
-    monthExpenses.filter((e) => e.category === category).reduce((a, e) => a + e.amount, 0)
+    monthExpenses
+      .filter((e) => e.category === category)
+      .reduce((a, e) => a + e.amount, 0)
   );
 
   const cardTotal = (c: Card) =>
-    c.base + data.expenses.filter((e) => e.card === c.name).reduce((a, e) => a + e.amount, 0);
+    c.base +
+    data.expenses
+      .filter((e) => e.card === c.name)
+      .reduce((a, e) => a + e.amount, 0);
 
   const card = data.cards[activeCard] || data.cards[0];
   const goal = data.goals[0];
@@ -1246,7 +1319,10 @@ export default function App() {
 
   const percent = (g: Goal) => (g.target ? Math.round((g.saved / g.target) * 100) : 0);
 
-  // --- 6.4. Operações CREATE e UPDATE no Supabase ---
+  // ==========================================
+  // MUTAÇÕES (CRUD SUPABASE)
+  // ==========================================
+
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (!userId) return;
@@ -1266,9 +1342,11 @@ export default function App() {
           card_name: text('card'),
           date: text('date'),
         };
-
         if (sheet.id) {
-          const { error } = await supabase.from('transactions').update(payload).eq('id', sheet.id);
+          const { error } = await supabase
+            .from('transactions')
+            .update(payload)
+            .eq('id', sheet.id);
           if (error) throw error;
         } else {
           const { error } = await supabase.from('transactions').insert(payload);
@@ -1278,12 +1356,13 @@ export default function App() {
       } else if (sheet?.type === 'card') {
         const name = text('name');
         if (
-          data.cards.some((c) => c.id !== sheet.id && c.name.toLowerCase() === name.toLowerCase())
+          data.cards.some(
+            (c) => c.id !== sheet.id && c.name.toLowerCase() === name.toLowerCase()
+          )
         ) {
           setToast('Escolha um apelido diferente para o cartão.');
           return;
         }
-
         const previousName = data.cards.find((c) => c.id === sheet.id)?.name;
         const payload = {
           user_id: userId,
@@ -1293,9 +1372,11 @@ export default function App() {
           used_amount: Number(text('base')),
           due_day: Number(text('due')),
         };
-
         if (sheet.id) {
-          const { error } = await supabase.from('cards').update(payload).eq('id', sheet.id);
+          const { error } = await supabase
+            .from('cards')
+            .update(payload)
+            .eq('id', sheet.id);
           if (error) throw error;
           if (previousName && previousName !== name) {
             await supabase
@@ -1332,7 +1413,9 @@ export default function App() {
         if (!currentGoal) return;
         const { error } = await supabase
           .from('goals')
-          .update({ current_amount: currentGoal.saved + amount })
+          .update({
+            current_amount: currentGoal.saved + amount,
+          })
           .eq('id', sheet.id);
         if (error) throw error;
       } else if (sheet?.type === 'budget') {
@@ -1341,7 +1424,6 @@ export default function App() {
         const nextCatBudgets = category
           ? { ...data.categoryBudgets, [category]: amount }
           : data.categoryBudgets || {};
-
         const { error } = await supabase.from('user_settings').upsert({
           user_id: userId,
           budget: nextBudget,
@@ -1351,7 +1433,9 @@ export default function App() {
         if (error) throw error;
       } else if (sheet?.type === 'account') {
         const newName = text('name');
-        const { error } = await supabase.auth.updateUser({ data: { full_name: newName } });
+        const { error } = await supabase.auth.updateUser({
+          data: { full_name: newName },
+        });
         if (error) throw error;
       }
 
@@ -1362,7 +1446,6 @@ export default function App() {
     }
   }
 
-  // --- 6.5. Operações DELETE no Supabase ---
   async function deleteExpense(id: string) {
     if (!userId) return;
     const { error } = await supabase.from('transactions').delete().eq('id', id);
@@ -1409,14 +1492,17 @@ export default function App() {
     });
   }
 
-  // --- 6.6. Helpers de Renderização ---
+  // ==========================================
+  // HELPERS DE RENDERIZAÇÃO
+  // ==========================================
+
   const edited = data.expenses.find((e) => e.id === sheet?.id);
   const editedCard = data.cards.find((c) => c.id === sheet?.id);
   const editedGoal = data.goals.find((g) => g.id === sheet?.id);
 
   const sectionTitle = (title: string, action?: ReactNode) => (
-    <div className="mb-4 flex items-center justify-between">
-      <h2 className="text-lg font-semibold text-[#181424]">{title}</h2>
+    <div className="mb-5 flex min-h-11 items-center justify-between gap-4">
+      <h2 className="text-xl font-medium tracking-tight">{title}</h2>
       {action}
     </div>
   );
@@ -1424,61 +1510,63 @@ export default function App() {
   const link = (label: string, action: () => void) => (
     <button
       onClick={action}
-      className={`${control} flex items-center gap-2 px-1 text-sm font-medium text-[#5B21B6]`}
+      className={`${control} flex items-center gap-2 px-1 text-sm text-[#5B21B6]`}
     >
-      <span>{label}</span>
-      <Icon name="arrow" className="h-4 w-4" />
+      {label}
+      <Icon name="arrow" className="!h-4 !w-4" />
     </button>
   );
 
   const goalRow = (g: Goal) => (
-    <div key={g.id} className="flex items-center justify-between gap-3 py-2">
+    <div key={g.id} className="flex items-center gap-2 py-2">
       <button
         onClick={() => setSheet({ type: 'save', id: g.id })}
         className={`${tileControl} flex min-w-0 flex-1 items-center gap-4 py-2 text-left`}
       >
-        <div className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-[#EDE9FE] text-[#5B21B6]">
+        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[#EDE9FE] text-[#5B21B6]">
           <Icon
             name={
               /reserva/i.test(g.name)
                 ? 'shield'
                 : /curso/i.test(g.name)
-                ? 'graduation'
-                : /carro/i.test(g.name)
-                ? 'car'
-                : 'goal'
+                  ? 'graduation'
+                  : /carro/i.test(g.name)
+                    ? 'car'
+                    : 'goal'
             }
           />
-        </div>
-        <div className="min-w-0 flex-1">
-          <div className="flex items-center justify-between text-sm">
-            <span className="truncate font-medium text-[#181424]">{g.name}</span>
-            <span className="font-semibold text-[#5B21B6]">{percent(g)}%</span>
-          </div>
-          <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-[#F4F3F8]">
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="mb-2 flex justify-between gap-2 text-sm">
+            <span className="truncate font-medium">{g.name}</span>
+            <span className="text-[#645E78]">{percent(g)}%</span>
+          </span>
+          <span className="block h-1 overflow-hidden rounded-full bg-[#E5E3F0]">
             <span
               className="block h-full rounded-full bg-[#A3E635]"
               style={{ width: `${Math.min(percent(g), 100)}%` }}
             />
-          </div>
-        </div>
+          </span>
+        </span>
       </button>
-
       <button
         aria-label={`Editar meta ${g.name}`}
         onClick={() => setSheet({ type: 'editGoal', id: g.id })}
         className={`${control} grid h-10 w-10 shrink-0 place-items-center bg-[#F4F3F8] text-[#645E78] hover:text-[#5B21B6]`}
       >
-        <Icon name="edit" className="h-4 w-4" />
+        <Icon name="edit" className="!h-4 !w-4" />
       </button>
     </div>
   );
 
-  // --- 6.7. Guardas de Estado Inicial ---
+  // ==========================================
+  // TELAS CONDICIONAIS (SPLASH, INTRO, LOGIN)
+  // ==========================================
+
   if (!authReady) {
     return (
       <main className="grid min-h-dvh place-items-center bg-[#F4F3F8]">
-        <Logo className="h-10 w-32 animate-pulse" />
+        <Logo className="h-auto w-48 animate-pulse" />
       </main>
     );
   }
@@ -1487,7 +1575,6 @@ export default function App() {
     return (
       <Introduction
         finish={() => {
-          localStorage.setItem('eskgo-intro-seen', '1');
           setShowIntro(false);
           window.scrollTo(0, 0);
         }}
@@ -1499,22 +1586,27 @@ export default function App() {
     return <Access />;
   }
 
-  // --- 6.8. Layout Principal ---
+  // ==========================================
+  // LAYOUT PRINCIPAL AUTENTICADO
+  // ==========================================
+
   return (
-    <div className="min-h-dvh bg-[#F4F3F8] pb-28 text-[#181424] md:pb-12">
-      {/* Cabeçalho Superior */}
-      <header className="sticky top-0 z-30 border-b border-[#E5E3F0] bg-white/90 px-5 py-4 backdrop-blur-md md:px-10">
-        <div className="mx-auto flex max-w-5xl items-center justify-between gap-4">
+    <div className="min-h-dvh overflow-x-hidden bg-[#F4F3F8] font-sans text-[#181424] selection:bg-[#D8CCFA] selection:text-[#181424]">
+      {/* CABEÇALHO */}
+      <header className="border-b border-[#E5E3F0]">
+        <div className="mx-auto flex h-24 max-w-[1440px] items-center justify-between px-5 md:px-10 lg:h-28 lg:px-14 min-[2000px]:max-w-[1800px]">
           <button
             aria-label="Eskgo, início"
             onClick={() => changeView('home')}
             className={`${control} grid place-items-center`}
           >
-            <Logo className="h-8 w-24" />
+            <Logo className="h-10 w-28" />
           </button>
 
-          {/* Navegação Desktop */}
-          <nav aria-label="Principal" className="hidden items-center gap-2 md:flex">
+          <nav
+            aria-label="Navegação principal"
+            className="hidden items-center gap-2 rounded-full border border-[#E5E3F0] bg-white p-1 md:flex"
+          >
             {(
               [
                 ['home', 'Visão geral'],
@@ -1526,7 +1618,7 @@ export default function App() {
                 key={v}
                 aria-current={view === v ? 'page' : undefined}
                 onClick={() => changeView(v)}
-                className={`${control} px-6 text-sm font-medium ${
+                className={`${control} px-6 text-sm ${
                   view === v
                     ? 'bg-[#5B21B6] text-white'
                     : 'text-[#645E78] hover:bg-[#F4F3F8]'
@@ -1537,153 +1629,155 @@ export default function App() {
             ))}
           </nav>
 
-          {/* Perfil do Usuário */}
           <button
             onClick={() => setSheet({ type: 'account' })}
             aria-label="Abrir conta"
             className={`${control} flex items-center gap-3 text-left`}
           >
-            <div className="hidden text-right sm:block">
+            <span className="hidden text-sm md:block">
               <span className="block text-xs text-[#645E78]">Bom ter você aqui</span>
-              <span className="text-sm font-medium">Olá, {data.name} ✳</span>
-            </div>
-            <span className="grid h-11 w-11 place-items-center rounded-full bg-[#5B21B6] font-semibold text-white">
+              Olá, {data.name}
+              <span className="ml-2">✳</span>
+            </span>
+            <span className="grid h-11 w-11 place-items-center rounded-full border border-[#D8CCFA]/30 bg-[#EEE5FC] text-sm text-[#5B21B6]">
               {data.name.slice(0, 1).toUpperCase()}
             </span>
           </button>
         </div>
       </header>
 
-      {/* Conteúdo Principal */}
-      <main className="mx-auto max-w-5xl px-5 pt-6 md:px-10 md:pt-10">
-        {/* Banner de Boas-Vindas / Subtítulo da View */}
-        <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <span className="text-xs font-semibold tracking-widest text-[#5B21B6]">
+      {/* CONTEÚDO PRINCIPAL */}
+      <main className="mx-auto max-w-[1440px] px-5 pb-24 pt-7 md:px-10 md:pb-12 lg:px-14 lg:pt-10 min-[2000px]:max-w-[1800px] min-[2000px]:pt-16">
+        <div className="mb-7 flex items-end justify-between gap-4 lg:mb-8">
+          <div className="min-w-0">
+            <div className="mb-2 font-mono text-xs tracking-[.2em] text-[#645E78]">
               {view === 'home'
                 ? 'SEU DINHEIRO, COM CLAREZA'
                 : view === 'invoice' || view === 'assistant'
-                ? 'ESKGO PLUS'
-                : 'CADA PASSO CONTA'}
-            </span>
-            <h1 className="mt-1 text-3xl font-semibold tracking-tight md:text-4xl">
+                  ? 'ESKGO PLUS'
+                  : 'CADA PASSO CONTA'}
+            </div>
+            <h1 className="text-[29px] font-medium tracking-[-.045em] lg:text-4xl">
               {view === 'home'
                 ? 'Tudo sob seu controle.'
                 : view === 'cards'
-                ? 'Sua carteira.'
-                : view === 'invoice'
-                ? 'Uma fatura, menos dúvidas.'
-                : view === 'assistant'
-                ? 'Vamos falar de dinheiro.'
-                : 'Planos que saem do papel.'}
+                  ? 'Sua carteira.'
+                  : view === 'invoice'
+                    ? 'Uma fatura, menos dúvidas.'
+                    : view === 'assistant'
+                      ? 'Vamos falar de dinheiro.'
+                      : 'Planos que saem do papel.'}
             </h1>
           </div>
 
-          <div className="flex items-center gap-3">
-            {view === 'home' ? (
-              <>
-                <span className="hidden text-xs text-[#645E78] sm:inline">
-                  {loadingData ? 'Sincronizando...' : 'Conectado ao Supabase'}
-                </span>
-                <button
-                  onClick={() => changeView('assistant')}
-                  aria-label="Seu Assistente: abrir conversa sobre suas finanças"
-                  className={`${control} flex items-center gap-2 bg-[#5B21B6] px-4 text-sm font-medium text-white hover:bg-[#4C1D95]`}
-                >
-                  <Icon name="spark" className="h-4 w-4 text-[#A3E635]" />
-                  <span>Seu Assistente</span>
-                </button>
-              </>
-            ) : (
-              <button
-                onClick={() => changeView(view === 'assistant' ? 'goals' : 'home')}
-                className={`${control} flex shrink-0 items-center gap-1 border border-[#E5E3F0] bg-white px-4 text-sm text-[#645E78]`}
-              >
-                <Icon name="back" className="h-4 w-4" />
-                <span>{view === 'assistant' ? 'Metas' : 'Início'}</span>
-              </button>
-            )}
-          </div>
+          {view === 'home' ? (
+            <span className="hidden items-center gap-2 pb-1 text-sm text-[#645E78] lg:flex">
+              <span className="h-1.5 w-1.5 rounded-full bg-[#5B21B6]" />
+              {loadingData ? 'Sincronizando...' : 'Conectado ao Supabase'}
+            </span>
+          ) : (
+            <button
+              onClick={() => changeView(view === 'assistant' ? 'goals' : 'home')}
+              className={`${control} flex shrink-0 items-center gap-1 px-3 text-sm text-[#645E78]`}
+            >
+              <Icon name="back" />
+              {view === 'assistant' ? 'Metas' : 'Início'}
+            </button>
+          )}
         </div>
 
-        {/* ================================================================
-            VIEW 1: HOME (VISÃO GERAL)
-            ================================================================ */}
+        {/* VIEW: HOME */}
         {view === 'home' && (
-          <div className="grid gap-6 lg:grid-cols-12">
-            {/* Coluna Esquerda (Saldo + Gastos do Mês + Ações + Transações) */}
-            <div className="space-y-6 lg:col-span-7">
-              {/* Card Principal de Saldo / Fluxo */}
-              <section className="rounded-[32px] bg-[#5B21B6] p-6 text-white md:p-8">
-                <div className="flex items-center justify-between">
-                  <span className="text-sm text-white/80">
-                    {showCashflow ? 'Entradas vs. Saídas do mês' : 'Saldo atual'}
-                  </span>
+          <>
+            <div className="grid gap-5 lg:grid-cols-[1.14fr_1fr] lg:gap-6">
+              {/* Card de Saldo / Fluxo */}
+              <section className="relative flex min-h-[290px] flex-col justify-between overflow-hidden rounded-[30px] border border-[#E5E3F0] bg-[linear-gradient(115deg,#BFA9FE_0%,#D8CCFA_40%,#BF9DF5_100%)] p-6 text-[#181424]">
+                <div className="pointer-events-none absolute -bottom-52 -right-24 h-[440px] w-[440px] rounded-full border border-black/10" />
+                <div className="pointer-events-none absolute -bottom-40 -right-12 h-[340px] w-[340px] rounded-full border border-black/10" />
+
+                <div className="relative flex items-center justify-between gap-3">
+                  <Logo className="h-8 w-24" />
                   <button
-                    aria-label={data.hidden ? 'Mostrar valores' : 'Ocultar valores'}
-                    aria-pressed={data.hidden}
-                    onClick={toggleHidden}
-                    className={`${control} grid w-11 place-items-center text-white/80 hover:bg-white/10`}
+                    onClick={() => changeView('assistant')}
+                    aria-label="Seu Assistente: abrir conversa sobre suas finanças"
+                    className={`${control} flex items-center gap-2 bg-[#5B21B6] px-4 text-sm font-medium text-white hover:bg-[#4C1D95]`}
                   >
-                    <Icon name="eye" />
+                    <Icon name="spark" />
+                    Seu Assistente
                   </button>
                 </div>
 
-                <div className="my-4">
+                <div className="relative my-5" aria-live="polite">
+                  <div className="flex items-center gap-3 text-sm">
+                    {showCashflow ? 'Entradas vs. Saídas do mês' : 'Saldo atual'}
+                    <button
+                      aria-label={data.hidden ? 'Mostrar valores' : 'Ocultar valores'}
+                      aria-pressed={data.hidden}
+                      onClick={toggleHidden}
+                      className={`${control} grid w-11 place-items-center`}
+                    >
+                      <Icon name="eye" />
+                    </button>
+                  </div>
+
                   {showCashflow ? (
-                    <div className="grid grid-cols-2 gap-4">
+                    <div className="grid grid-cols-2 gap-5 py-2">
                       <div>
-                        <span className="block text-xs text-[#A3E635]">↙ Entradas</span>
-                        <span className="text-xl font-semibold md:text-2xl">
+                        <p className="mb-2 text-sm">↙ Entradas</p>
+                        <p className="text-2xl font-medium tracking-tight md:text-3xl">
                           {data.hidden ? 'R$ •••' : money(incomeTotal)}
-                        </span>
+                        </p>
                       </div>
                       <div>
-                        <span className="block text-xs text-rose-300">↗ Saídas</span>
-                        <span className="text-xl font-semibold md:text-2xl">
+                        <p className="mb-2 text-sm">↗ Saídas</p>
+                        <p className="text-2xl font-medium tracking-tight md:text-3xl">
                           {data.hidden ? 'R$ •••' : money(total)}
-                        </span>
+                        </p>
                       </div>
                     </div>
                   ) : (
-                    <p className="text-3xl font-semibold tracking-tight md:text-4xl">
+                    <p className="text-[42px] font-medium leading-tight tracking-[-.055em] md:text-[54px] xl:text-[60px]">
                       {data.hidden ? 'R$ •••••' : money(balance)}
                     </p>
                   )}
                 </div>
 
-                <div className="flex items-center justify-between border-t border-white/15 pt-4">
-                  <span className="text-xs text-white/80 capitalize">
-                    {showCashflow ? monthLabel(selectedMonth) : 'Mais clareza. Mais possibilidades.'}
+                <div className="relative flex items-center justify-between gap-3 text-sm">
+                  <span>
+                    {showCashflow
+                      ? monthLabel(selectedMonth)
+                      : 'Mais clareza. Mais possibilidades.'}
                   </span>
                   <button
                     aria-label={
-                      showCashflow ? 'Ver saldo atual' : 'Ver entradas e saídas do mês'
+                      showCashflow
+                        ? 'Ver saldo atual'
+                        : 'Ver entradas e saídas do mês'
                     }
                     aria-pressed={showCashflow}
                     onClick={() => setShowCashflow((v) => !v)}
-                    className={`${control} grid h-11 w-11 shrink-0 place-items-center border border-white/20 bg-white/10`}
+                    className={`${control} grid h-11 w-11 shrink-0 place-items-center border border-[#5B21B6]/20 bg-white/30`}
                   >
                     <Icon name="arrow" className={showCashflow ? 'rotate-180' : ''} />
                   </button>
                 </div>
               </section>
 
-              {/* Resumo Mensal por Categoria */}
-              <section className="rounded-[32px] border border-[#E5E3F0] bg-white p-6 md:p-8">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="text-xs font-semibold tracking-widest text-[#645E78]">
+              {/* Card de Resumo Mensal */}
+              <section className="overflow-hidden rounded-[30px] border border-[#E5E3F0] bg-white p-6 md:p-8">
+                <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+                  <span className="font-mono text-xs tracking-[.16em] text-[#645E78]">
                     ESTE MÊS
                   </span>
-                  <div className="relative">
+                  <label className="relative min-w-0">
+                    <span className="sr-only">Selecionar mês dos registros</span>
                     <select
-                      aria-label="Selecionar mês dos registros"
                       value={selectedMonth}
                       onChange={(e) => {
                         setSelectedMonth(e.target.value);
                         setAll(false);
                       }}
-                      className={`${control} max-w-full appearance-none border border-[#E5E3F0] bg-[#F4F3F8] pl-4 pr-9 text-sm capitalize text-[#645E78]`}
+                      className={`${control} max-w-full appearance-none border border-[#E5E3F0] bg-[#F4F3F8] pl-3 pr-8 text-sm text-[#645E78]`}
                     >
                       {months.map((m) => (
                         <option key={m} value={m}>
@@ -1693,32 +1787,28 @@ export default function App() {
                     </select>
                     <Icon
                       name="down"
-                      className="pointer-events-none absolute right-3 top-3 h-4 w-4 text-[#645E78]"
+                      className="pointer-events-none absolute right-2 top-3.5 !h-4 !w-4"
                     />
-                  </div>
+                  </label>
                 </div>
 
-                <div className="mt-4 flex flex-wrap items-baseline gap-3">
-                  <span className="text-3xl font-semibold">{money(total)}</span>
+                <div className="flex flex-wrap items-end gap-x-4 gap-y-2">
+                  <p className="text-[38px] font-medium tracking-[-.05em]">
+                    {money(total)}
+                  </p>
                   {difference !== null && (
-                    <span
-                      className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${
-                        difference <= 0
-                          ? 'bg-[#A3E635]/30 text-[#181424]'
-                          : 'bg-rose-100 text-rose-700'
-                      }`}
-                    >
+                    <span className="mb-2 rounded-full bg-[#EEE5FC] px-2 py-1 text-xs text-[#5B21B6]">
                       {difference <= 0 ? '↘' : '↗'} {Math.abs(difference)}%{' '}
                       {difference <= 0 ? 'menos' : 'mais'}
                     </span>
                   )}
                 </div>
-                <p className="mt-1 text-xs text-[#645E78]">
+
+                <p className="mt-1 text-sm text-[#645E78]">
                   em gastos registrados ·{' '}
                   {previousTotal ? 'vs. mês anterior' : 'sem registros no mês anterior'}
                 </p>
 
-                {/* Barra de Distribuição */}
                 <div
                   className="my-6 flex h-3.5 gap-1 overflow-hidden rounded-full bg-[#F4F3F8]"
                   role="img"
@@ -1737,378 +1827,404 @@ export default function App() {
                   ))}
                 </div>
 
-                {/* Legenda */}
-                <div className="flex flex-wrap gap-x-4 gap-y-2 text-xs text-[#645E78]">
+                <div className="flex flex-wrap gap-x-5 gap-y-3">
                   {categories.map((c, i) => (
-                    <div key={c} className="flex items-center gap-1.5">
+                    <span
+                      key={c}
+                      className="flex items-center gap-2 text-sm text-[#645E78]"
+                    >
                       <span
                         className="h-2.5 w-2.5 shrink-0 rounded-full"
                         style={{ backgroundColor: colors[i] }}
                       />
-                      <span>{c}</span>
-                      <strong className="text-[#181424]">
+                      {c}
+                      <span className="text-[#181424]">
                         {total ? Math.round((sums[i] / total) * 100) : 0}%
-                      </strong>
-                    </div>
+                      </span>
+                    </span>
                   ))}
                 </div>
               </section>
+            </div>
 
-              {/* Atalhos Rápidos */}
-              <section className="grid grid-cols-4 gap-3">
-                {(
-                  [
-                    ['plus', 'Adicionar', () => setSheet({ type: 'expense' })],
-                    ['file', 'Fatura', () => changeView('invoice')],
-                    ['card', 'Cartões', () => changeView('cards')],
-                    ['goal', 'Metas', () => changeView('goals')],
-                  ] as const
-                ).map(([icon, label, action], i) => (
-                  <button
-                    key={label}
-                    onClick={action}
-                    className={`${control} flex min-h-[76px] flex-col items-center justify-center gap-2 rounded-[22px] px-2 text-sm md:flex-row md:gap-3 ${
-                      i === 0
-                        ? 'bg-[#5B21B6] font-medium text-white hover:bg-[#4C1D95]'
-                        : 'border border-[#E5E3F0] bg-white hover:bg-[#F4F3F8]'
-                    }`}
-                  >
-                    <Icon name={icon} />
-                    <span>{label}</span>
-                  </button>
-                ))}
-              </section>
+            {/* Ações Rápidas */}
+            <div className="my-6 grid grid-cols-4 gap-2 lg:my-7 lg:max-w-[800px] lg:gap-4">
+              {(
+                [
+                  ['plus', 'Adicionar', () => setSheet({ type: 'expense' })],
+                  ['file', 'Fatura', () => changeView('invoice')],
+                  ['card', 'Cartões', () => changeView('cards')],
+                  ['goal', 'Metas', () => changeView('goals')],
+                ] as const
+              ).map(([icon, label, action], i) => (
+                <button
+                  key={label}
+                  onClick={action}
+                  className={`${control} flex min-h-[76px] flex-col items-center justify-center gap-2 rounded-[22px] px-2 text-sm md:flex-row md:gap-3 ${
+                    i === 0
+                      ? 'bg-[#5B21B6] font-medium text-white hover:bg-[#4C1D95]'
+                      : 'border border-[#E5E3F0] bg-white hover:bg-[#F4F3F8]'
+                  }`}
+                >
+                  <Icon name={icon} />
+                  <span>{label}</span>
+                </button>
+              ))}
+            </div>
 
-              {/* Lista de Transações */}
-              <section className="rounded-[32px] border border-[#E5E3F0] bg-white p-6 md:p-8">
+            {/* Grid Inferior: Transações, Cartões e Metas */}
+            <div className="grid gap-5 lg:grid-cols-[1.2fr_1fr] lg:gap-6">
+              {/* Últimas Transações */}
+              <section className="rounded-[30px] border border-[#E5E3F0] bg-white p-6 md:p-8">
                 {sectionTitle(
                   'Últimas transações',
                   monthExpenses.length > 4
                     ? link(all ? 'Ver menos' : 'Ver todas', () => setAll(!all))
                     : undefined
                 )}
-                <p className="mb-4 text-[11px] font-semibold tracking-wider text-[#645E78]">
+                <p className="mb-3 font-mono text-[11px] tracking-wider text-[#645E78]">
                   REGISTROS DO MÊS (TOQUE PARA EDITAR OU EXCLUIR)
                 </p>
 
-                {monthExpenses.length === 0 ? (
+                {monthExpenses.length === 0 && (
                   <div className="rounded-2xl bg-[#F4F3F8] p-6 text-center text-sm text-[#645E78]">
-                    <p>Nenhum gasto registrado em {monthLabel(selectedMonth)}.</p>
-                    <p className="mt-1">Clique em Adicionar acima para criar seu primeiro lançamento!</p>
+                    <p className="font-medium text-[#181424]">
+                      Nenhum gasto registrado em {monthLabel(selectedMonth)}.
+                    </p>
+                    <p className="mt-1">
+                      Clique em Adicionar acima para criar seu primeiro lançamento!
+                    </p>
                   </div>
-                ) : (
-                  <div>
-                    {(all ? monthExpenses : monthExpenses.slice(0, 4)).map((e) => (
-                      <button
-                        key={e.id}
-                        onClick={() => setSheet({ type: 'expense', id: e.id })}
-                        className={`${control} flex w-full items-center gap-4 rounded-none border-b border-[#E5E3F0] py-4 text-left last:border-b-0 hover:bg-[#F4F3F8]`}
-                      >
-                        <div className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-[#F4F3F8] text-[#5B21B6]">
-                          <Icon
-                            name={
-                              e.category === 'Alimentação'
-                                ? 'utensils'
-                                : e.category === 'Lazer'
+                )}
+
+                <div>
+                  {(all ? monthExpenses : monthExpenses.slice(0, 4)).map((e) => (
+                    <button
+                      key={e.id}
+                      onClick={() => setSheet({ type: 'expense', id: e.id })}
+                      className={`${control} flex w-full items-center gap-4 rounded-none border-b border-[#E5E3F0] py-4 text-left last:border-b-0 hover:bg-[#F4F3F8]`}
+                    >
+                      <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[#F4F3F8] text-[#5B21B6]">
+                        <Icon
+                          name={
+                            e.category === 'Alimentação'
+                              ? 'utensils'
+                              : e.category === 'Lazer'
                                 ? 'ticket'
                                 : e.category === 'Transporte'
-                                ? 'car'
-                                : e.category === 'Moradia'
-                                ? 'home'
-                                : e.category === 'Assinaturas'
-                                ? 'play'
-                                : 'bag'
-                            }
-                          />
+                                  ? 'car'
+                                  : e.category === 'Moradia'
+                                    ? 'home'
+                                    : e.category === 'Assinaturas'
+                                      ? 'play'
+                                      : 'bag'
+                          }
+                        />
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate font-medium">{e.name}</span>
+                        <span className="block truncate text-xs text-[#645E78]">
+                          {e.category} · {e.card}
+                        </span>
+                      </span>
+                      <span className="text-right">
+                        <span className="block font-medium">− {money(e.amount)}</span>
+                        <span className="block text-xs text-[#645E78]">
+                          {new Date(e.date + 'T12:00:00').toLocaleDateString('pt-BR', {
+                            day: '2-digit',
+                            month: 'short',
+                          })}
+                        </span>
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              </section>
+
+              {/* Coluna Direita: Cartão e Meta Principal */}
+              <div className="grid gap-5 lg:gap-6">
+                <section className="rounded-[30px] border border-[#E5E3F0] bg-white p-6 md:p-8">
+                  {sectionTitle(
+                    'Seus cartões',
+                    <button
+                      aria-label="Abrir cartões"
+                      onClick={() => changeView('cards')}
+                      className={`${control} grid w-11 place-items-center text-[#645E78]`}
+                    >
+                      <Icon name="arrow" />
+                    </button>
+                  )}
+
+                  {card ? (
+                    <>
+                      <button
+                        aria-label="Ver carteira"
+                        onClick={() => changeView('cards')}
+                        className={`${control} relative mb-5 block w-full pt-3 text-left`}
+                      >
+                        <WalletCard card={card} compact />
+                      </button>
+                      <div className="flex items-center justify-between text-sm">
+                        <span className="text-[#645E78]">Fatura atual</span>
+                        <span className="text-lg font-medium">
+                          {money(cardTotal(card))}
+                        </span>
+                      </div>
+                    </>
+                  ) : (
+                    <div className="rounded-2xl bg-[#F4F3F8] p-5 text-center text-sm text-[#645E78]">
+                      <p className="mb-3">Nenhum cartão cadastrado ainda.</p>
+                      <button
+                        onClick={() => setSheet({ type: 'card' })}
+                        className={`${control} bg-[#5B21B6] px-5 text-sm text-white`}
+                      >
+                        + Novo cartão
+                      </button>
+                    </div>
+                  )}
+                </section>
+
+                <section className="rounded-[30px] border border-[#E5E3F0] bg-white p-6 md:p-8">
+                  <p className="mb-4 font-mono text-xs tracking-[.16em] text-[#645E78]">
+                    SUA PRÓXIMA CONQUISTA
+                  </p>
+
+                  {goal ? (
+                    <div className="flex items-center gap-5">
+                      <div
+                        className="grid h-24 w-24 shrink-0 place-items-center rounded-full p-2"
+                        style={{
+                          background: `conic-gradient(#A3E635 ${Math.min(
+                            percent(goal),
+                            100
+                          )}%, #E5E3F0 0)`,
+                        }}
+                      >
+                        <div className="grid h-full w-full place-items-center rounded-full bg-white text-sm font-semibold">
+                          {percent(goal)}%
                         </div>
-                        <div className="min-w-0 flex-1">
-                          <span className="block truncate font-medium text-[#181424]">{e.name}</span>
-                          <span className="text-xs text-[#645E78]">
-                            {e.category} · {e.card}
-                          </span>
-                        </div>
-                        <div className="text-right">
-                          <span className="block font-semibold text-[#181424]">
-                            − {money(e.amount)}
-                          </span>
-                          <span className="text-xs text-[#645E78]">
-                            {new Date(e.date + 'T12:00:00').toLocaleDateString('pt-BR', {
-                              day: '2-digit',
-                              month: 'short',
-                            })}
-                          </span>
-                        </div>
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <h3 className="truncate text-lg font-medium">{goal.name}</h3>
+                        <p className="mb-3 text-sm text-[#645E78]">
+                          {money(goal.saved)} guardados
+                        </p>
+                        {link('Ver metas', () => changeView('goals'))}
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="rounded-2xl bg-[#F4F3F8] p-5 text-center text-sm text-[#645E78]">
+                      <p className="mb-3">Você ainda não criou nenhuma meta.</p>
+                      <button
+                        onClick={() => setSheet({ type: 'goal' })}
+                        className={`${control} bg-[#5B21B6] px-5 text-sm text-white`}
+                      >
+                        + Criar meta
+                      </button>
+                    </div>
+                  )}
+                </section>
+              </div>
+            </div>
+          </>
+        )}
+
+        {/* VIEW: CARTÕES */}
+        {view === 'cards' && (
+          <div className="grid gap-6 lg:grid-cols-[1.1fr_0.9fr]">
+            <section className="rounded-[30px] border border-[#E5E3F0] bg-white p-6 md:p-8">
+              {data.cards.length > 0 ? (
+                <>
+                  <div className="mb-4 flex flex-wrap gap-2">
+                    {data.cards.map((c, i) => (
+                      <button
+                        aria-pressed={activeCard === i}
+                        onClick={() => setActiveCard(i)}
+                        key={c.id}
+                        className={`${control} px-5 text-sm ${
+                          activeCard === i
+                            ? 'bg-[#5B21B6] text-white'
+                            : 'bg-[#F4F3F8] text-[#645E78]'
+                        }`}
+                      >
+                        {c.name}
                       </button>
                     ))}
                   </div>
-                )}
-              </section>
-            </div>
 
-            {/* Coluna Direita (Cartões + Meta Principal) */}
-            <div className="space-y-6 lg:col-span-5">
-              {/* Resumo de Cartões */}
-              <section className="rounded-[32px] border border-[#E5E3F0] bg-white p-6 md:p-8">
-                {sectionTitle(
-                  'Seus cartões',
                   <button
-                    aria-label="Abrir cartões"
-                    onClick={() => changeView('cards')}
-                    className={`${control} grid w-11 place-items-center text-[#645E78] hover:bg-[#F4F3F8]`}
+                    aria-label="Trocar cartão da frente"
+                    className={`${control} relative w-full pt-4 text-left`}
+                    onClick={() =>
+                      setActiveCard((activeCard + 1) % data.cards.length)
+                    }
                   >
-                    <Icon name="arrow" />
+                    <WalletCard card={card} />
                   </button>
-                )}
+                  <p className="mt-3 text-center text-xs text-[#645E78]">
+                    Toque na pilha para trocar o cartão
+                  </p>
 
-                {card ? (
-                  <>
-                    <button
-                      aria-label="Ver carteira"
-                      onClick={() => changeView('cards')}
-                      className={`${control} relative mb-5 block w-full pt-3 text-left`}
-                    >
-                      <WalletCard card={card} compact />
-                    </button>
-                    <div className="flex items-center justify-between rounded-2xl bg-[#F4F3F8] p-4">
-                      <span className="text-sm text-[#645E78]">Fatura atual</span>
-                      <span className="text-lg font-semibold">{money(cardTotal(card))}</span>
-                    </div>
-                  </>
-                ) : (
-                  <div className="rounded-2xl bg-[#F4F3F8] p-6 text-center">
-                    <p className="mb-4 text-sm text-[#645E78]">Nenhum cartão cadastrado ainda.</p>
-                    <button
-                      onClick={() => setSheet({ type: 'card' })}
-                      className={`${control} bg-[#5B21B6] px-5 text-sm text-white`}
-                    >
-                      + Novo cartão
-                    </button>
+                  <div className="mt-6 flex items-center justify-between border-t border-[#E5E3F0] pt-4">
+                    {link('Editar cartão', () =>
+                      setSheet({ type: 'card', id: card.id })
+                    )}
+                    {link('Novo cartão', () => setSheet({ type: 'card' }))}
                   </div>
-                )}
-              </section>
+                </>
+              ) : (
+                <div className="py-12 text-center">
+                  <p className="mb-4 text-sm text-[#645E78]">
+                    Adicione seu primeiro cartão para acompanhar limites e faturas.
+                  </p>
+                  <button
+                    onClick={() => setSheet({ type: 'card' })}
+                    className={`${control} bg-[#5B21B6] px-6 text-sm font-medium text-white`}
+                  >
+                    + Adicionar cartão
+                  </button>
+                </div>
+              )}
+            </section>
 
-              {/* Resumo de Meta */}
-              <section className="rounded-[32px] border border-[#E5E3F0] bg-white p-6 md:p-8">
-                <h2 className="mb-5 text-lg font-semibold">Sua próxima conquista</h2>
-
-                {goal ? (
-                  <div className="flex items-center gap-5">
-                    <div
-                      className="grid h-28 w-28 shrink-0 place-items-center rounded-full p-2"
-                      style={{
-                        background: `conic-gradient(#A3E635 ${Math.min(
-                          percent(goal),
-                          100
-                        )}%, #E5E3F0 0)`,
-                      }}
-                    >
-                      <div className="grid h-full w-full place-items-center rounded-full bg-white text-xl font-bold">
-                        {percent(goal)}%
-                      </div>
-                    </div>
-                    <div className="min-w-0 flex-1 space-y-1">
-                      <h3 className="truncate text-lg font-semibold">{goal.name}</h3>
-                      <p className="text-sm text-[#645E78]">{money(goal.saved)} guardados</p>
-                      <div className="pt-2">{link('Ver metas', () => changeView('goals'))}</div>
-                    </div>
-                  </div>
-                ) : (
-                  <div className="rounded-2xl bg-[#F4F3F8] p-6 text-center">
-                    <p className="mb-4 text-sm text-[#645E78]">
-                      Você ainda não criou nenhuma meta.
-                    </p>
-                    <button
-                      onClick={() => setSheet({ type: 'goal' })}
-                      className={`${control} bg-[#5B21B6] px-5 text-sm text-white`}
-                    >
-                      + Criar meta
-                    </button>
-                  </div>
-                )}
-              </section>
-            </div>
-          </div>
-        )}
-
-        {/* ================================================================
-            VIEW 2: CARTÕES
-            ================================================================ */}
-        {view === 'cards' && (
-          <div className="grid gap-6 lg:grid-cols-12">
-            <div className="space-y-6 lg:col-span-7">
-              <section className="rounded-[32px] border border-[#E5E3F0] bg-white p-6 md:p-8">
-                {data.cards.length > 0 ? (
-                  <>
-                    <div className="flex flex-wrap gap-2">
-                      {data.cards.map((c, i) => (
-                        <button
-                          key={c.id}
-                          aria-pressed={activeCard === i}
-                          onClick={() => setActiveCard(i)}
-                          className={`${control} px-5 text-sm font-medium ${
-                            activeCard === i
-                              ? 'bg-[#5B21B6] text-white'
-                              : 'bg-[#F4F3F8] text-[#645E78]'
-                          }`}
-                        >
-                          {c.name}
-                        </button>
-                      ))}
-                    </div>
-
-                    <button
-                      aria-label="Trocar cartão da frente"
-                      className={`${control} relative w-full pt-6 text-left`}
-                      onClick={() => setActiveCard((activeCard + 1) % data.cards.length)}
-                    >
-                      <WalletCard card={card} />
-                    </button>
-
-                    <p className="mt-3 text-center text-xs text-[#645E78]">
-                      Toque na pilha para trocar o cartão
-                    </p>
-
-                    <div className="mt-5 flex items-center justify-between border-t border-[#E5E3F0] pt-4">
-                      {link('Editar cartão', () => setSheet({ type: 'card', id: card.id }))}
-                      {link('Novo cartão', () => setSheet({ type: 'card' }))}
-                    </div>
-                  </>
-                ) : (
-                  <div className="py-8 text-center">
-                    <p className="mb-4 text-sm text-[#645E78]">
-                      Adicione seu primeiro cartão para acompanhar limites e faturas.
-                    </p>
-                    <button
-                      onClick={() => setSheet({ type: 'card' })}
-                      className={`${control} bg-[#5B21B6] px-6 text-sm font-medium text-white`}
-                    >
-                      + Adicionar cartão
-                    </button>
-                  </div>
-                )}
-              </section>
-
+            <div className="grid gap-6">
               {card && (
-                <section className="rounded-[32px] border border-[#E5E3F0] bg-white p-6 md:p-8">
-                  <span className="text-xs font-semibold tracking-widest text-[#645E78]">
-                    Fatura atual · {card.name}
-                  </span>
-                  <p className="mt-2 text-3xl font-semibold">{money(cardTotal(card))}</p>
+                <section className="rounded-[30px] border border-[#E5E3F0] bg-white p-6 md:p-8">
+                  <p className="font-mono text-xs tracking-[.16em] text-[#645E78]">
+                    FATURA ATUAL · {card.name.toUpperCase()}
+                  </p>
+                  <p className="my-3 text-4xl font-medium tracking-tight">
+                    {money(cardTotal(card))}
+                  </p>
 
                   <div className="my-4 h-3 overflow-hidden rounded-full bg-[#F4F3F8]">
                     <div
                       className="h-full rounded-full bg-[#A3E635]"
                       style={{
-                        width: `${Math.min((cardTotal(card) / card.limit) * 100, 100)}%`,
+                        width: `${Math.min(
+                          (cardTotal(card) / card.limit) * 100,
+                          100
+                        )}%`,
                       }}
                     />
                   </div>
 
-                  <div className="flex items-center justify-between text-sm text-[#645E78]">
-                    <span>{Math.round((cardTotal(card) / card.limit) * 100)}% do limite usado</span>
+                  <div className="flex justify-between text-sm text-[#645E78]">
+                    <span>
+                      {Math.round((cardTotal(card) / card.limit) * 100)}% do limite
+                      usado
+                    </span>
                     <span>Limite: {money(card.limit)}</span>
                   </div>
 
-                  <div className="mt-5 rounded-2xl bg-[#F4F3F8] p-4 text-xs text-[#645E78]">
-                    <strong className="block text-sm text-[#181424]">
-                      Vence dia {card.due}
-                    </strong>
-                    As faturas são calculadas automaticamente com os gastos vinculados a este
-                    cartão.
-                  </div>
+                  <p className="mt-4 rounded-2xl bg-[#F4F3F8] p-4 text-xs leading-relaxed text-[#645E78]">
+                    Vence em {card.due} dias. As faturas são calculadas automaticamente
+                    com os gastos vinculados a este cartão.
+                  </p>
                 </section>
               )}
-            </div>
 
-            {data.cards.length > 0 && (
-              <div className="lg:col-span-5">
-                <section className="rounded-[32px] border border-[#E5E3F0] bg-white p-6 md:p-8">
+              {data.cards.length > 0 && (
+                <section className="rounded-[30px] border border-[#E5E3F0] bg-white p-6 md:p-8">
                   {sectionTitle('Próximas faturas')}
                   <div>
                     {data.cards.map((c) => (
                       <button
                         key={c.id}
                         onClick={() => setSheet({ type: 'card', id: c.id })}
-                        className="flex w-full min-w-0 items-center gap-3 border-b border-[#E5E3F0] py-5 text-left last:border-b-0 hover:bg-[#F4F3F8]"
+                        className="flex w-full min-w-0 items-center gap-3 border-b border-[#E5E3F0] py-4 text-left last:border-b-0 hover:bg-[#F4F3F8]"
                       >
                         <span
                           className={`grid h-9 w-9 shrink-0 place-items-center rounded-xl ${
                             /sal[aá]rio/i.test(c.name)
                               ? 'bg-[#5B21B6] text-white'
                               : /viagem/i.test(c.name)
-                              ? 'bg-[#181424] text-[#A3E635]'
-                              : 'bg-[#EDE9FE] text-[#5B21B6]'
+                                ? 'bg-[#181424] text-[#A3E635]'
+                                : 'bg-[#EDE9FE] text-[#5B21B6]'
                           }`}
                         >
-                          <Icon name="card" className="h-4 w-4" />
+                          <Icon name="card" className="!h-4 !w-4" />
                         </span>
-                        <div className="min-w-0 flex-1">
+                        <span className="min-w-0 flex-1">
                           <span className="block truncate font-medium">{c.name}</span>
                           <span className="text-xs text-[#645E78]">•• {c.last}</span>
-                        </div>
-                        <div className="text-right">
-                          <span className="block font-semibold">{money(cardTotal(c))}</span>
-                          <span className="text-xs text-[#645E78]">Dia {c.due}</span>
-                        </div>
+                        </span>
+                        <span className="text-right">
+                          <span className="block font-medium">
+                            {money(cardTotal(c))}
+                          </span>
+                          <span className="text-xs text-[#645E78]">
+                            Em {c.due} dias
+                          </span>
+                        </span>
                       </button>
                     ))}
                   </div>
                 </section>
-              </div>
-            )}
+              )}
+            </div>
           </div>
         )}
 
-        {/* ================================================================
-            VIEW 3: METAS E ORÇAMENTO
-            ================================================================ */}
+        {/* VIEW: METAS E ORÇAMENTO */}
         {view === 'goals' && (
           <>
-            <div className="grid gap-6 lg:grid-cols-12">
-              {/* Orçamento Mensal */}
-              <section className="rounded-[32px] border border-[#E5E3F0] bg-white p-6 md:p-8 lg:col-span-6">
-                {sectionTitle('Seu mês', link('Ajustar teto', () => setSheet({ type: 'budget' })))}
-
-                <span className="text-xs text-[#645E78]">Ainda pode gastar</span>
-                <p className="mt-1 text-3xl font-semibold">
+            <div className="grid gap-6 lg:grid-cols-2">
+              {/* Planejamento Mensal */}
+              <section className="rounded-[30px] border border-[#E5E3F0] bg-white p-6 md:p-8">
+                {sectionTitle(
+                  'Seu mês',
+                  link('Ajustar teto', () => setSheet({ type: 'budget' }))
+                )}
+                <p className="text-sm text-[#645E78]">Ainda pode gastar</p>
+                <p className="my-2 text-4xl font-medium tracking-tight">
                   {money(Math.max(data.budget - total, 0))}
                 </p>
-                <p className="mt-1 text-xs text-[#645E78]">
+                <p className="text-sm text-[#645E78]">
                   de {money(data.budget)} planejados
-                  {total > data.budget ? ` · ${money(total - data.budget)} acima do teto` : ''}
+                  {total > data.budget
+                    ? ` · ${money(total - data.budget)} acima do teto`
+                    : ''}
                 </p>
 
                 <div className="my-5 h-3 overflow-hidden rounded-full bg-[#F4F3F8]">
                   <div
                     className="h-full bg-[#A3E635]"
-                    style={{ width: `${Math.min((total / data.budget) * 100, 100)}%` }}
+                    style={{
+                      width: `${Math.min((total / data.budget) * 100, 100)}%`,
+                    }}
                   />
                 </div>
 
-                <div className="grid gap-3 sm:grid-cols-2">
+                <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3">
                   {categories.map((c, i) => {
-                    const ceiling = data.categoryBudgets?.[c] || [1400, 920, 250, 400, 230][i];
+                    const ceiling =
+                      data.categoryBudgets?.[c] || defaultCategoryBudgets[i];
                     return (
                       <button
                         key={c}
-                        onClick={() => setSheet({ type: 'budget', category: c, id: String(i) })}
+                        onClick={() =>
+                          setSheet({ type: 'budget', category: c, id: String(i) })
+                        }
                         className={`${tileControl} min-w-0 overflow-hidden border border-[#E5E3F0] bg-white p-4 text-left hover:bg-[#F4F3F8]`}
                       >
-                        <div className="flex items-center justify-between text-sm">
-                          <span className="font-medium">{c}</span>
-                          <span className="text-xs text-[#645E78]">
-                            {Math.round((sums[i] / ceiling) * 100)}%
-                          </span>
-                        </div>
-                        <span className="mt-1 block text-xs text-[#645E78]">
+                        <span className="block truncate text-xs font-medium text-[#645E78]">
+                          {c}
+                        </span>
+                        <span className="my-1 block text-lg font-semibold">
+                          {Math.round((sums[i] / ceiling) * 100)}%
+                        </span>
+                        <span className="block truncate text-[11px] text-[#645E78]">
                           {money(sums[i])} de {money(ceiling)}
                         </span>
-                        <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-[#F4F3F8]">
+                        <span className="mt-2 block h-1 overflow-hidden rounded-full bg-[#E5E3F0]">
                           <span
                             className="block h-full bg-[#A3E635]"
-                            style={{ width: `${Math.min((sums[i] / ceiling) * 100, 100)}%` }}
+                            style={{
+                              width: `${Math.min((sums[i] / ceiling) * 100, 100)}%`,
+                            }}
                           />
-                        </div>
+                        </span>
                       </button>
                     );
                   })}
@@ -2118,8 +2234,8 @@ export default function App() {
                 </p>
               </section>
 
-              {/* Metas Financeiras */}
-              <section className="rounded-[32px] border border-[#E5E3F0] bg-white p-6 md:p-8 lg:col-span-6">
+              {/* Metas */}
+              <section className="rounded-[30px] border border-[#E5E3F0] bg-white p-6 md:p-8">
                 {sectionTitle(
                   'O que você está guardando',
                   <button
@@ -2133,93 +2249,93 @@ export default function App() {
 
                 {goal ? (
                   <>
-                    <div className="rounded-[24px] bg-[#F4F3F8] p-5">
-                      <div className="flex items-start justify-between gap-3">
+                    <div className="rounded-3xl bg-[#F4F3F8] p-5">
+                      <div className="flex items-start justify-between gap-2">
                         <div>
-                          <h3 className="text-xl font-semibold">{goal.name}</h3>
-                          <p className="text-xs text-[#645E78]">Seu próximo grande capítulo.</p>
+                          <h3 className="text-xl font-medium">{goal.name}</h3>
+                          <p className="text-xs text-[#645E78]">
+                            Seu próximo grande capítulo.
+                          </p>
                         </div>
                         <button
                           aria-label="Editar meta principal"
                           onClick={() => setSheet({ type: 'editGoal', id: goal.id })}
                           className={`${control} grid h-10 w-10 place-items-center bg-white text-[#645E78] hover:text-[#5B21B6]`}
                         >
-                          <Icon name="edit" className="h-4 w-4" />
+                          <Icon name="edit" className="!h-4 !w-4" />
                         </button>
                       </div>
 
                       <div className="mt-5 flex items-baseline justify-between">
-                        <span className="text-2xl font-bold">{money(goal.saved)}</span>
+                        <span className="text-2xl font-medium">
+                          {money(goal.saved)}
+                        </span>
                         <span className="text-sm font-semibold text-[#5B21B6]">
                           {percent(goal)}%
                         </span>
                       </div>
 
-                      <div className="my-3 h-3 overflow-hidden rounded-full bg-white">
+                      <div className="my-3 h-2.5 overflow-hidden rounded-full bg-[#E5E3F0]">
                         <div
                           className="h-full bg-[#A3E635]"
                           style={{ width: `${Math.min(percent(goal), 100)}%` }}
                         />
                       </div>
 
-                      <span className="text-xs text-[#645E78]">
+                      <p className="text-xs text-[#645E78]">
                         de {money(goal.target)} ·{' '}
-                        {new Date(goal.date + 'T12:00:00').toLocaleDateString('pt-BR', {
-                          month: 'short',
-                          year: 'numeric',
-                        })}
-                      </span>
+                        {new Date(goal.date + 'T12:00:00').toLocaleDateString(
+                          'pt-BR',
+                          { month: 'short', year: 'numeric' }
+                        )}
+                      </p>
 
                       <button
                         onClick={() => setSheet({ type: 'save', id: goal.id })}
-                        className={`${control} mt-6 flex w-full items-center justify-center gap-2 bg-[#5B21B6] px-5 py-3 font-medium text-white`}
+                        className={`${control} mt-5 flex w-full items-center justify-center gap-2 bg-[#5B21B6] px-5 py-3 text-white`}
                       >
-                        <Icon name="plus" className="h-4 w-4" />
-                        <span>Guardar um valor</span>
+                        <Icon name="plus" />
+                        Guardar um valor
                       </button>
                     </div>
 
-                    {data.goals.length > 1 && (
-                      <div className="mt-5 divide-y divide-[#E5E3F0]">
-                        {data.goals.slice(1).map((g) => goalRow(g))}
-                      </div>
-                    )}
+                    <div className="mt-4 divide-y divide-[#E5E3F0]">
+                      {data.goals.slice(1).map((g) => goalRow(g))}
+                    </div>
                   </>
                 ) : (
-                  <div className="rounded-2xl bg-[#F4F3F8] p-6 text-center text-sm text-[#645E78]">
-                    Nenhuma meta criada ainda. Clique no botão + acima para criar seu primeiro
-                    objetivo!
+                  <div className="rounded-2xl bg-[#F4F3F8] p-8 text-center text-sm text-[#645E78]">
+                    Nenhuma meta criada ainda. Clique no botão + acima para criar seu
+                    primeiro objetivo!
                   </div>
                 )}
               </section>
             </div>
 
-            {/* Banner CTA para o Assistente */}
             <button
               onClick={() => changeView('assistant')}
               className={`${tileControl} group mt-8 flex w-full items-center justify-between gap-3 overflow-hidden border border-[#E5E3F0] bg-white p-4 text-left text-[#181424] hover:border-[#5B21B6] md:p-6`}
             >
               <div>
-                <span className="text-xs font-semibold tracking-widest text-[#5B21B6]">
+                <p className="font-mono text-xs tracking-[.2em] text-[#5B21B6]">
                   ASSISTENTE ESKGO
-                </span>
-                <h3 className="mt-1 text-lg font-semibold">
+                </p>
+                <p className="mt-1 text-lg font-medium">
                   Mais clareza para a próxima conquista.
-                </h3>
+                </p>
                 <p className="text-sm text-[#645E78]">
                   Converse sobre seus registros e seus planos.
                 </p>
               </div>
-              <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-[#5B21B6] text-white transition-transform group-hover:translate-x-1">
-                <Icon name="arrow" />
-              </span>
+              <Icon
+                name="arrow"
+                className="text-[#5B21B6] transition-transform group-hover:translate-x-1"
+              />
             </button>
           </>
         )}
 
-        {/* ================================================================
-            VIEW 4: LEITURA DE FATURA
-            ================================================================ */}
+        {/* VIEW: FATURA */}
         {view === 'invoice' && (
           <Invoice
             cards={data.cards}
@@ -2246,22 +2362,21 @@ export default function App() {
           />
         )}
 
-        {/* ================================================================
-            VIEW 5: ASSISTENTE FINANCEIRO
-            ================================================================ */}
-        {view === 'assistant' && <Assistant data={{ ...data, expenses: monthExpenses }} />}
+        {/* VIEW: ASSISTENTE */}
+        {view === 'assistant' && (
+          <Assistant data={{ ...data, expenses: monthExpenses }} />
+        )}
       </main>
 
-      {/* Rodapé Desktop */}
-      <footer className="mx-auto mt-12 hidden max-w-5xl items-center justify-between border-t border-[#E5E3F0] px-10 pt-6 text-xs text-[#645E78] md:flex">
-        <span>Seu assistente financeiro para grandes conquistas.</span>
-        <span>Sincronizado com Supabase</span>
+      {/* RODAPÉ DESKTOP */}
+      <footer className="hidden border-t border-[#E5E3F0] py-6 text-center text-xs text-[#645E78] md:block">
+        Seu assistente financeiro para grandes conquistas. · Sincronizado com Supabase
       </footer>
 
-      {/* Navegação Inferior Mobile */}
+      {/* NAVEGAÇÃO MOBILE INFERIOR */}
       <nav
-        aria-label="Navegação rápida"
-        className="fixed bottom-4 left-1/2 z-40 flex -translate-x-1/2 items-center gap-2 rounded-full border border-[#E5E3F0] bg-white/95 p-2 shadow-lg backdrop-blur-md md:hidden"
+        aria-label="Navegação mobile"
+        className="fixed bottom-0 inset-x-0 z-40 flex items-center justify-around border-t border-[#E5E3F0] bg-white/95 px-2 py-2 backdrop-blur-md md:hidden"
       >
         {(
           [
@@ -2272,14 +2387,17 @@ export default function App() {
             ['profile', 'Perfil', 'user'],
           ] as const
         ).map(([key, label, icon]) => {
-          const active = sheet?.type === 'account' ? key === 'profile' : key === view;
+          const active =
+            sheet?.type === 'account' ? key === 'profile' : key === view;
           return (
             <button
               key={key}
               aria-label={label}
               aria-current={active ? 'page' : undefined}
               onClick={() =>
-                key === 'profile' ? setSheet({ type: 'account' }) : changeView(key)
+                key === 'profile'
+                  ? setSheet({ type: 'account' })
+                  : changeView(key)
               }
               className={`${control} grid h-[50px] w-[50px] shrink-0 place-items-center`}
             >
@@ -2288,18 +2406,23 @@ export default function App() {
                   key === 'assistant'
                     ? 'h-[50px] w-[50px] bg-gradient-to-br from-[#5B21B6] to-[#7C3AED] text-white ring-2 ring-[#A3E635]'
                     : `h-[42px] w-[42px] ${
-                        active ? 'bg-[#5B21B6] text-white' : 'bg-[#F4F3F8] text-[#645E78]'
+                        active
+                          ? 'bg-[#5B21B6] text-white'
+                          : 'bg-[#F4F3F8] text-[#645E78]'
                       }`
                 }`}
               >
-                <Icon name={icon} className={key === 'assistant' ? '!h-6 !w-6' : ''} />
+                <Icon
+                  name={icon}
+                  className={key === 'assistant' ? '!h-6 !w-6' : ''}
+                />
               </span>
             </button>
           );
         })}
       </nav>
 
-      {/* Notificação Toast */}
+      {/* NOTIFICAÇÃO TOAST */}
       {toast && (
         <div
           role="status"
@@ -2309,9 +2432,7 @@ export default function App() {
         </div>
       )}
 
-      {/* ==================================================================
-          MODAIS / SHEETS DE AÇÃO (CRUD)
-          ================================================================== */}
+      {/* MODAIS / DRAWERS (SHEETS) */}
       {sheet && (
         <SheetDialog
           close={() => setSheet(null)}
@@ -2321,53 +2442,52 @@ export default function App() {
                 ? 'Editar compra'
                 : 'Adicionar gasto'
               : sheet.type === 'card'
-              ? sheet.id
-                ? 'Editar cartão'
-                : 'Novo cartão'
-              : sheet.type === 'goal'
-              ? 'Nova meta'
-              : sheet.type === 'editGoal'
-              ? 'Editar meta'
-              : sheet.type === 'save'
-              ? 'Mais perto da conquista'
-              : sheet.type === 'budget'
-              ? sheet.category || 'Seu teto do mês'
-              : sheet.type === 'logout'
-              ? 'Deseja sair?'
-              : 'Seu perfil'
+                ? sheet.id
+                  ? 'Editar cartão'
+                  : 'Novo cartão'
+                : sheet.type === 'goal'
+                  ? 'Nova meta'
+                  : sheet.type === 'editGoal'
+                    ? 'Editar meta'
+                    : sheet.type === 'save'
+                      ? 'Mais perto da conquista'
+                      : sheet.type === 'budget'
+                        ? sheet.category || 'Seu teto do mês'
+                        : sheet.type === 'logout'
+                          ? 'Deseja sair?'
+                          : 'Seu perfil'
           }
         >
           {sheet.type === 'logout' ? (
-            <div className="space-y-6">
+            <div className="grid gap-4">
               <p className="text-sm text-[#645E78]">
-                Sua sessão será encerrada com segurança. Seus dados continuam salvos na sua conta.
+                Sua sessão será encerrada com segurança. Seus dados continuam
+                salvos na sua conta.
               </p>
               <button
                 onClick={async () => {
                   await supabase.auth.signOut();
                   setSheet(null);
                 }}
-                className={`${control} w-full bg-[#5B21B6] p-3 font-medium text-white`}
+                className={`${control} w-full bg-[#5B21B6] p-3 text-white`}
               >
                 Sair da conta
               </button>
             </div>
           ) : (
             <form onSubmit={submit} className="grid gap-4">
-              {/* Cabeçalho do Perfil */}
               {sheet.type === 'account' && (
                 <div className="mb-2 flex items-center gap-4 rounded-2xl bg-[#F4F3F8] p-4">
-                  <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-[#5B21B6] text-lg font-semibold text-white">
+                  <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-[#5B21B6] text-lg font-medium text-white">
                     {data.name.slice(0, 1).toUpperCase()}
                   </span>
                   <div className="min-w-0">
-                    <strong className="block truncate text-base">{data.name}</strong>
-                    <span className="block truncate text-xs text-[#645E78]">{data.email}</span>
+                    <p className="truncate font-medium">{data.name}</p>
+                    <p className="truncate text-xs text-[#645E78]">{data.email}</p>
                   </div>
                 </div>
               )}
 
-              {/* Campo Nome */}
               {(sheet.type === 'expense' ||
                 sheet.type === 'goal' ||
                 sheet.type === 'editGoal' ||
@@ -2378,10 +2498,10 @@ export default function App() {
                     sheet.type === 'expense'
                       ? 'Nome da compra'
                       : sheet.type === 'card'
-                      ? 'Apelido do cartão'
-                      : sheet.type === 'account'
-                      ? 'Seu nome'
-                      : 'Nome da conquista'
+                        ? 'Apelido do cartão'
+                        : sheet.type === 'account'
+                          ? 'Seu nome'
+                          : 'Nome da conquista'
                   }
                 >
                   <input
@@ -2394,31 +2514,32 @@ export default function App() {
                       sheet.type === 'expense'
                         ? edited?.name
                         : sheet.type === 'card'
-                        ? editedCard?.name
-                        : sheet.type === 'editGoal'
-                        ? editedGoal?.name
-                        : sheet.type === 'account'
-                        ? data.name
-                        : ''
+                          ? editedCard?.name
+                          : sheet.type === 'editGoal'
+                            ? editedGoal?.name
+                            : sheet.type === 'account'
+                              ? data.name
+                              : ''
                     }
-                    placeholder={sheet.type === 'expense' ? 'Ex.: Mercado' : 'Digite um nome'}
+                    placeholder={
+                      sheet.type === 'expense' ? 'Ex.: Mercado' : 'Digite um nome'
+                    }
                   />
                 </Field>
               )}
 
-              {/* Campo Valor */}
               {sheet.type !== 'account' && (
                 <Field
                   label={
                     sheet.type === 'card'
                       ? 'Limite do cartão (R$)'
                       : sheet.type === 'goal' || sheet.type === 'editGoal'
-                      ? 'Quanto quer guardar? (R$)'
-                      : sheet.type === 'budget'
-                      ? 'Teto mensal (R$)'
-                      : sheet.type === 'save'
-                      ? 'Quanto vai guardar? (R$)'
-                      : 'Valor da compra (R$)'
+                        ? 'Quanto quer guardar? (R$)'
+                        : sheet.type === 'budget'
+                          ? 'Teto mensal (R$)'
+                          : sheet.type === 'save'
+                            ? 'Quanto vai guardar? (R$)'
+                            : 'Valor da compra (R$)'
                   }
                 >
                   <input
@@ -2433,31 +2554,30 @@ export default function App() {
                       sheet.type === 'expense'
                         ? edited?.amount
                         : sheet.type === 'card'
-                        ? editedCard?.limit
-                        : sheet.type === 'editGoal'
-                        ? editedGoal?.target
-                        : sheet.type === 'budget'
-                        ? sheet.category
-                          ? data.categoryBudgets?.[sheet.category] ||
-                            [1400, 920, 250, 400, 230][Number(sheet.id) || 0]
-                          : data.budget
-                        : sheet.type === 'save'
-                        ? 500
-                        : undefined
+                          ? editedCard?.limit
+                          : sheet.type === 'editGoal'
+                            ? editedGoal?.target
+                            : sheet.type === 'budget'
+                              ? sheet.category
+                                ? data.categoryBudgets?.[sheet.category] ||
+                                  defaultCategoryBudgets[Number(sheet.id) || 0]
+                                : data.budget
+                              : sheet.type === 'save'
+                                ? 500
+                                : undefined
                     }
                     placeholder="0,00"
                   />
                 </Field>
               )}
 
-              {/* Campos Específicos: Despesa */}
               {sheet.type === 'expense' && (
                 <>
                   <Field label="Categoria">
                     <select
                       className={input}
                       name="category"
-                      defaultValue={edited?.category || categories[0]}
+                      defaultValue={edited?.category || categories[1]}
                     >
                       {categories.map((c) => (
                         <option key={c} value={c}>
@@ -2473,11 +2593,13 @@ export default function App() {
                       name="card"
                       defaultValue={edited?.card || 'Pix / dinheiro'}
                     >
-                      {['Pix / dinheiro', ...data.cards.map((c) => c.name)].map((c) => (
-                        <option key={c} value={c}>
-                          {c}
-                        </option>
-                      ))}
+                      {['Pix / dinheiro', ...data.cards.map((c) => c.name)].map(
+                        (c) => (
+                          <option key={c} value={c}>
+                            {c}
+                          </option>
+                        )
+                      )}
                     </select>
                   </Field>
 
@@ -2494,7 +2616,6 @@ export default function App() {
                 </>
               )}
 
-              {/* Campos Específicos: Cartão */}
               {sheet.type === 'card' && (
                 <>
                   <Field label="Últimos 4 dígitos">
@@ -2505,11 +2626,11 @@ export default function App() {
                       pattern="\d{4}"
                       required
                       defaultValue={editedCard?.last || ''}
-                      placeholder="0000"
+                      placeholder="1234"
                     />
                   </Field>
 
-                  <Field label="Valor já utilizado na fatura (R$)">
+                  <Field label="Fatura já utilizada (R$)">
                     <input
                       className={input}
                       name="base"
@@ -2535,9 +2656,8 @@ export default function App() {
                 </>
               )}
 
-              {/* Campos Específicos: Meta */}
               {(sheet.type === 'goal' || sheet.type === 'editGoal') && (
-                <Field label="Previsão para alcançar">
+                <Field label="Data prevista">
                   <input
                     className={input}
                     name="date"
@@ -2548,15 +2668,13 @@ export default function App() {
                 </Field>
               )}
 
-              {/* Texto Informativo: Guardar na Meta */}
               {sheet.type === 'save' && (
                 <p className="text-sm text-[#645E78]">
-                  Para <strong>{data.goals.find((g) => g.id === sheet.id)?.name}</strong>. O valor
+                  Para {data.goals.find((g) => g.id === sheet.id)?.name}. O valor
                   será somado ao seu progresso.
                 </p>
               )}
 
-              {/* Configurações da Conta */}
               {sheet.type === 'account' && (
                 <>
                   <button
@@ -2566,25 +2684,24 @@ export default function App() {
                     className={`${control} flex items-center justify-between rounded-2xl bg-[#F4F3F8] px-4 text-sm`}
                   >
                     <span>Ocultar saldo</span>
-                    <strong className="text-[#5B21B6]">
+                    <span className="font-medium text-[#5B21B6]">
                       {data.hidden ? 'Ativado' : 'Desativado'}
-                    </strong>
+                    </span>
                   </button>
-                  <p className="text-xs text-[#645E78]">
-                    Conta conectada ao Supabase. Todos os seus dados estão protegidos por senha.
+                  <p className="text-xs leading-relaxed text-[#645E78]">
+                    Conta conectada ao Supabase. Todos os seus dados estão protegidos
+                    por senha.
                   </p>
                 </>
               )}
 
-              {/* Botão Principal de Submit */}
               <button
                 type="submit"
-                className={`${control} mt-1 flex items-center justify-center gap-2 bg-[#5B21B6] px-6 py-3 font-medium text-white hover:bg-[#4C1D95]`}
+                className={`${control} mt-1 flex items-center justify-center gap-2 bg-[#5B21B6] px-6 py-3 font-medium text-white`}
               >
                 {sheet.type === 'save' ? 'Guardar valor' : 'Salvar'}
               </button>
 
-              {/* Ações Destrutivas / Logout */}
               {sheet.type === 'expense' && sheet.id && (
                 <button
                   type="button"
@@ -2594,6 +2711,7 @@ export default function App() {
                   Excluir compra
                 </button>
               )}
+
               {sheet.type === 'card' && sheet.id && (
                 <button
                   type="button"
@@ -2603,6 +2721,7 @@ export default function App() {
                   Excluir cartão
                 </button>
               )}
+
               {sheet.type === 'editGoal' && sheet.id && (
                 <button
                   type="button"
@@ -2612,11 +2731,12 @@ export default function App() {
                   Excluir meta
                 </button>
               )}
+
               {sheet.type === 'account' && (
                 <button
                   type="button"
                   onClick={() => setSheet({ type: 'logout' })}
-                  className={`${control} border border-[#E5E3F0] text-sm text-[#645E78] hover:bg-[#F4F3F8]`}
+                  className={`${control} border border-[#E5E3F0] text-sm text-[#645E78]`}
                 >
                   Sair da conta
                 </button>
