@@ -1,0 +1,10 @@
+{
+  "description": "A responsive web application adapted for mobile, desktop, Full HD, and 4K screens, delivering a consistent user experience across devices.",
+  "robots": {
+    "index": false
+  },
+  "accessibility": {
+    "addBypassLinks": false,
+    "ignoreReducedMotion": false
+  }
+}

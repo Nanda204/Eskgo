@@ -1,0 +1,20 @@
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;450;500;550;600;650;700&family=IBM+Plex+Mono:wght@400;500&display=swap');
+@import 'tailwindcss';
+
+@theme {
+  --font-sans: 'DM Sans', sans-serif;
+  --font-mono: 'IBM Plex Mono', monospace;
+  --color-esk-background: #f4f3f8;
+  --color-esk-surface: #ffffff;
+  --color-esk-primary: #5b21b6;
+  --color-esk-primary-hover: #4c1d95;
+  --color-esk-text: #181424;
+  --color-esk-secondary: #645e78;
+  --color-esk-border: #e5e3f0;
+  --color-esk-progress: #a3e635;
+  --color-esk-lilac-light: #eee5fc;
+  --color-esk-lilac-muted: #9880b8;
+  --color-esk-lilac: #d8ccfa;
+  --breakpoint-md: 50rem;
+  --breakpoint-lg: 68.75rem;
+}
