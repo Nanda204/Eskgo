@@ -1050,25 +1050,26 @@ function Assistant({ data }: { data: Data }) {
   }
 
   return (
-    <div className="mb-6 flex items-center gap-4 border-b border-[#E5E3F0] pb-4">
-      <Mascot src="/assets/mascot-wave.png" alt="Gato Eskgo acenando" className="h-20 w-20 shrink-0 object-contain" />
-      <div className="min-w-0">
-        <p className="font-mono text-xs tracking-[.2em] text-[#5B21B6]">ASSISTENTE ESKGO</p>
-        <p className="mt-1 text-sm text-[#645E78]">
-          Análise inteligente com base nos seus registros reais.
-        </p>
+    <div className="mx-auto max-w-3xl rounded-[30px] border border-[#E5E3F0] bg-white p-6 md:p-8">
+      <div className="mb-6 flex items-center gap-4 border-b border-[#E5E3F0] pb-4">
+        <Mascot src="/assets/mascot-wave.png" alt="Gato Eskgo acenando" className="h-20 w-20 shrink-0 object-contain" />
+        <div className="min-w-0">
+          <p className="font-mono text-xs tracking-[.2em] text-[#5B21B6]">ASSISTENTE ESKGO</p>
+          <p className="mt-1 text-sm text-[#645E78]">
+            Análise inteligente com base nos seus registros reais.
+          </p>
+        </div>
       </div>
-    </div>
-
+      
       <div className="mb-6 grid min-h-[260px] max-h-[420px] gap-4 overflow-y-auto pr-1">
         {!messages.length && (
-          <div className="my-auto rounded-3xl bg-[#F4F3F8] p-6 text-center">
-            <p className="font-medium">Seu próximo passo começa com uma boa pergunta.</p>
-            <p className="mt-1 text-sm text-[#645E78]">
-              Pergunte sobre o mês, alimentação, assinaturas ou suas metas cadastradas.
-            </p>
-          </div>
-        )}
+      <div className="my-auto rounded-3xl bg-[#F4F3F8] p-6 text-center">
+        <p className="font-medium">Seu próximo passo começa com uma boa pergunta.</p>
+        <p className="mt-1 text-sm text-[#645E78]">
+          Pergunte sobre o mês, alimentação, assinaturas ou suas metas cadastradas.
+        </p>
+      </div>
+    )}
 
         {messages.map((m, i) => (
           <div
