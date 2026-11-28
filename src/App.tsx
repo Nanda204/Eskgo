@@ -1673,7 +1673,7 @@ export default function App() {
           {view === 'home' ? (
             <span className="hidden items-center gap-2 pb-1 text-sm text-[#645E78] lg:flex">
               <span className="h-1.5 w-1.5 rounded-full bg-[#5B21B6]" />
-              {loadingData ? 'Sincronizando...' : 'Conectado ao Supabase'}
+              {loadingData ? 'Sincronizando...' : 'Tudo em um só lugar'}
             </span>
           ) : (
             <button
@@ -2357,7 +2357,7 @@ export default function App() {
               }
               await loadUserData(userId);
               setSelectedMonth(today().slice(0, 7));
-              setToast('Compras salvas no Supabase!');
+              setToast('Compras salvas com sucesso!!');
             }}
           />
         )}
@@ -2370,7 +2370,7 @@ export default function App() {
 
       {/* RODAPÉ DESKTOP */}
       <footer className="hidden border-t border-[#E5E3F0] py-6 text-center text-xs text-[#645E78] md:block">
-        Seu assistente financeiro para grandes conquistas. · Sincronizado com Supabase
+        Seu assistente financeiro para grandes conquistas. · Seus dados protegidos na nuvem
       </footer>
 
       {/* NAVEGAÇÃO MOBILE INFERIOR */}
@@ -2689,8 +2689,7 @@ export default function App() {
                     </span>
                   </button>
                   <p className="text-xs leading-relaxed text-[#645E78]">
-                    Conta conectada ao Supabase. Todos os seus dados estão protegidos
-                    por senha.
+                    Todos os seus dados estão salvos com segurança e protegidos por senha.
                   </p>
                 </>
               )}
